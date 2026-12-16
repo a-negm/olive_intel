@@ -181,6 +181,22 @@ The 2025 price collapse was not a surprise in hindsight. Spain's +48% harvest re
 
 ---
 
+## Phase 2 notes: outlook prompt v6
+
+Ideas from reviewing the v5 outlook (16 Dec 2026). Not applied yet: changing the prompt means bumping
+`PROMPT_VERSION`, which changes the cache key, and production would then ignore the reviewed record.
+
+- **Risks must point against the call.** A risk is something that would make the direction wrong. v5 listed
+  "EU imports from Tunisia rose", which adds supply and so supports a bearish call rather than threatening it.
+- **Drivers must say how they affect prices**, e.g. "more oil on the market weighs on prices", not just state a figure.
+- **Summary word limit in code.** The prompt asks for at most 70 words, but the validator only checks 700 characters;
+  v5 wrote about 85 words. Count words in `validateOutlook`.
+- **Production mode.** `OUTLOOK_AUTO_GENERATE` is "false" in production: visits never call Claude, and only
+  reviewed records uploaded to KV are served (README, "Publishing a reviewed outlook"). The published 16 Dec 2026
+  record is v5 output edited by Ahmed; Claude's original is kept in the record as `original_outlook`.
+
+---
+
 ## Component Structure
 
 ```

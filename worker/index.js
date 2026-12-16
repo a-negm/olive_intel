@@ -8,7 +8,8 @@
 //   non-browser clients; the rate limiter and server-side caching handle those.
 // - Errors returned to the browser are generic; details go to Worker logs only.
 
-const OUTLOOK_RESPONSE_VERSION = 1;
+import { getOutlook } from './outlook.js';
+import { makeGenerate } from './claude.js';
 
 const SECURITY_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -39,20 +40,30 @@ async function isRateLimited(request, env) {
   return !success;
 }
 
+function intVar(value, fallback) {
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
 // GET /api/outlook
 // Response shape is versioned so fields can be added later without breaking clients:
-//   { version, status: 'ok' | 'stale' | 'unavailable', outlook, generated_at, model, data_as_of, message }
-// Until the sourced market data module lands, no outlook is generated.
-function handleOutlook() {
-  return json({
-    version: OUTLOOK_RESPONSE_VERSION,
-    status: 'unavailable',
-    outlook: null,
-    generated_at: null,
-    model: null,
-    data_as_of: null,
-    message: 'The market outlook is being updated while market figures are re-verified.',
+//   { version, status: 'ok' | 'stale' | 'unavailable', outlook, generated_at, model, model_label,
+//     data_as_of, message }
+// Reads from KV; generates at most once per (market data, prompt version, model) hash.
+async function handleOutlook(request, env, ctx) {
+  const body = await getOutlook({
+    kv: env.OLIVE_INTEL_KV,
+    waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined,
+    // "true" lets a visit generate a new outlook; anything else serves reviewed records only.
+    autoGenerate: String(env.OUTLOOK_AUTO_GENERATE).toLowerCase() === 'true',
+    generate: env.ANTHROPIC_API_KEY
+      ? makeGenerate(env.ANTHROPIC_API_KEY)
+      : async () => { throw new Error('not_configured'); },
+    dailyCap: intVar(env.OUTLOOK_DAILY_CAP, 20),
+    cooldownSeconds: intVar(env.OUTLOOK_FAILURE_COOLDOWN_SECONDS, 900),
+    log: (event, details) => console.log(JSON.stringify({ at: 'outlook', event, ...details })),
   });
+  return json(body);
 }
 
 const ROUTES = {
@@ -60,7 +71,7 @@ const ROUTES = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (isForeignOrigin(request, url)) {
@@ -80,7 +91,7 @@ export default {
     }
 
     try {
-      return await handler(request, env);
+      return await handler(request, env, ctx);
     } catch (err) {
       console.error('[worker] unhandled error', url.pathname, err);
       return json({ error: 'Something went wrong' }, 500);

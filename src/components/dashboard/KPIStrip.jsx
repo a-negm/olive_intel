@@ -5,7 +5,7 @@ import { LineChart, Line, ResponsiveContainer, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
   IMF_PRICE, imfLatest, JAEN_WEEKLY, jaenLatest, PRODUCTION, production,
-  CROP_YEARS, formatPct, formatMonth, formatDay,
+  CROP_YEARS, formatPct, formatMonth, formatDay, millionsText,
 } from '@/data/market';
 
 // ─── Colours ──────────────────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ function weekLabel(from, to) {
 }
 
 function millions(kt) {
-  return `${(kt / 1000).toFixed(2)}M`;
+  return `${millionsText(kt)}M`;
 }
 
 // ─── Card data (derived from the data module) ─────────────────────────────────
@@ -67,7 +67,12 @@ function buildCards() {
       deltaContext: imf.yearAgoMonth ? `vs ${formatMonth(imf.yearAgoMonth)}` : null,
       period: `${formatMonth(imf.month)}, monthly`,
       tone: priceTone(imf.yoyPct),
-      sparkData: spark(IMF_PRICE.series.slice(-6).map(([, v]) => v)),
+      // Same 13 months the year-on-year change compares (e.g. Oct 2025 to Oct 2026).
+      sparkData: spark(
+        IMF_PRICE.series
+          .filter(([m]) => !imf.yearAgoMonth || m >= imf.yearAgoMonth)
+          .map(([, v]) => v),
+      ),
       source: { name: 'IMF via FRED', url: IMF_PRICE.source.url },
     },
     {
