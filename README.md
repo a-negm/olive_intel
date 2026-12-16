@@ -93,12 +93,12 @@ cd olive_intel
 npm install
 ```
 
-Create a `.env` file:
+Create a `.dev.vars` file (gitignored) with your key:
 ```
 ANTHROPIC_API_KEY=your_key_here
 ```
 
-Start the dev server (Vite proxy handles API calls locally):
+Start the dev server. The Cloudflare Vite plugin runs `worker/index.js` in the Workers runtime, so `/api/*` requests locally use the same Worker code as production:
 ```bash
 npm run dev
 ```
@@ -107,16 +107,20 @@ npm run dev
 
 ## Deploying
 
-The app deploys to Cloudflare Workers via `wrangler`. Set your API key as a Worker secret:
+The app deploys to Cloudflare Workers via `wrangler`, configured in `wrangler.jsonc`. Set your API key as a Worker secret:
 
 ```bash
 npx wrangler secret put ANTHROPIC_API_KEY
 ```
 
-Then deploy:
+Then build and deploy (`vite build` writes the deploy config that `wrangler deploy` picks up):
 ```bash
-npm run build
-npx wrangler deploy worker/index.js --assets ./dist --compatibility-date 2024-01-01
+npm run deploy
+```
+
+Check the config without deploying:
+```bash
+npm run build && npx wrangler deploy --dry-run
 ```
 
 ---

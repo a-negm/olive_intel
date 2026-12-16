@@ -1,89 +1,89 @@
-// Cloudflare Worker — proxies POST /api/claude to Anthropic, keeping the API key server-side
+// Cloudflare Worker for Olive Intel. Serves purpose-built /api/* endpoints;
+// everything else is static assets (see run_worker_first in wrangler.jsonc).
+//
+// Security model:
+// - No generic model proxy. The browser never chooses a model, prompt or token limit.
+// - Same-origin only: no CORS headers are sent, so browsers block cross-origin reads,
+//   and requests carrying a foreign Origin header are rejected. This does not stop
+//   non-browser clients; the rate limiter and server-side caching handle those.
+// - Errors returned to the browser are generic; details go to Worker logs only.
 
-const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
-const ANTHROPIC_VERSION = '2023-06-01';
-const ALLOWED_ORIGIN = '*'; // tighten to your Pages domain in production if desired
+const OUTLOOK_RESPONSE_VERSION = 1;
 
-function corsHeaders(origin) {
-  return {
-    'Access-Control-Allow-Origin': origin ?? ALLOWED_ORIGIN,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Max-Age': '86400',
-  };
-}
+const SECURITY_HEADERS = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+};
 
-function jsonResponse(body, status, origin) {
+function json(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      'Content-Type': 'application/json',
-      ...corsHeaders(origin),
-    },
+    headers: { ...SECURITY_HEADERS, ...extraHeaders },
   });
 }
 
+function isForeignOrigin(request, url) {
+  const origin = request.headers.get('Origin');
+  return origin !== null && origin !== url.origin;
+}
+
+async function isRateLimited(request, env) {
+  // Binding is optional so local tooling without it still works.
+  if (!env.API_RATE_LIMITER) return false;
+  // Cloudflare advises that IP keys can over-throttle users behind shared IPs and
+  // that limits are approximate and per location. For an anonymous public page the
+  // IP is the only identifier available; the real cost controls are caching and caps.
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const { success } = await env.API_RATE_LIMITER.limit({ key: ip });
+  return !success;
+}
+
+// GET /api/outlook
+// Response shape is versioned so fields can be added later without breaking clients:
+//   { version, status: 'ok' | 'stale' | 'unavailable', outlook, generated_at, model, data_as_of, message }
+// Until the sourced market data module lands, no outlook is generated.
+function handleOutlook() {
+  return json({
+    version: OUTLOOK_RESPONSE_VERSION,
+    status: 'unavailable',
+    outlook: null,
+    generated_at: null,
+    model: null,
+    data_as_of: null,
+    message: 'The market outlook is being updated while market figures are re-verified.',
+  });
+}
+
+const ROUTES = {
+  'GET /api/outlook': handleOutlook,
+};
+
 export default {
   async fetch(request, env) {
-    const origin = request.headers.get('Origin');
     const url = new URL(request.url);
 
-    // CORS preflight
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    if (isForeignOrigin(request, url)) {
+      return json({ error: 'Forbidden' }, 403);
     }
 
-    // Only handle POST /api/claude
-    if (url.pathname !== '/api/claude' || request.method !== 'POST') {
-      return jsonResponse({ error: 'Not found' }, 404, origin);
+    const handler = ROUTES[`${request.method} ${url.pathname}`];
+    if (!handler) {
+      const knownPath = Object.keys(ROUTES).some((r) => r.endsWith(` ${url.pathname}`));
+      return knownPath
+        ? json({ error: 'Method not allowed' }, 405)
+        : json({ error: 'Not found' }, 404);
     }
 
-    if (!env.ANTHROPIC_API_KEY) {
-      return jsonResponse({ error: 'ANTHROPIC_API_KEY not configured' }, 500, origin);
+    if (await isRateLimited(request, env)) {
+      return json({ error: 'Too many requests' }, 429, { 'Retry-After': '60' });
     }
 
-    let body;
     try {
-      body = await request.json();
-    } catch {
-      return jsonResponse({ error: 'Invalid JSON body' }, 400, origin);
-    }
-
-    // Require at minimum a messages array; default model to Haiku 4.5
-    if (!Array.isArray(body.messages) || body.messages.length === 0) {
-      return jsonResponse({ error: 'messages array is required' }, 400, origin);
-    }
-
-    const anthropicPayload = {
-      model: body.model ?? 'claude-haiku-4-5-20251001',
-      max_tokens: body.max_tokens ?? 1024,
-      ...(body.system && { system: body.system }),
-      messages: body.messages,
-    };
-
-    let anthropicRes;
-    try {
-      anthropicRes = await fetch(ANTHROPIC_API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': env.ANTHROPIC_API_KEY,
-          'anthropic-version': ANTHROPIC_VERSION,
-          // Enable prompt caching for system prompts when the caller marks blocks with cache_control
-          'anthropic-beta': 'prompt-caching-2024-07-31',
-        },
-        body: JSON.stringify(anthropicPayload),
-      });
+      return await handler(request, env);
     } catch (err) {
-      return jsonResponse({ error: 'Failed to reach Anthropic API', detail: err.message }, 502, origin);
+      console.error('[worker] unhandled error', url.pathname, err);
+      return json({ error: 'Something went wrong' }, 500);
     }
-
-    const data = await anthropicRes.json();
-
-    if (!anthropicRes.ok) {
-      return jsonResponse({ error: 'Anthropic API error', detail: data }, anthropicRes.status, origin);
-    }
-
-    return jsonResponse(data, 200, origin);
   },
 };
