@@ -117,7 +117,7 @@ function OutlookContent({ data }) {
       </div>
 
       <p className="text-[10px] text-zinc-500">
-        Written by {data.model_label ?? 'Claude'} on {isoDay(data.generated_at)}, using data up to {isoDay(data.data_as_of)}.
+        Written by {data.model_label ?? 'Claude'}{data.edited_by ? `, edited by ${data.edited_by}` : ''} on {isoDay(data.generated_at)}, using data up to {isoDay(data.data_as_of)}.
         {' '}A directional reading of the data on this page, not a price forecast or trading advice.
       </p>
     </div>
