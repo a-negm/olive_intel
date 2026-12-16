@@ -226,35 +226,35 @@ const IOC_TABLE_NOTE =
 
 export const OLIVE_EXAMPLES = [
   {
-    id: 'gr-lakonia-rainfed-30y', variety: 'Koroneiki', place: 'Glikovrisi, Lakonia, Greece',
+    id: 'gr-lakonia-rainfed-30y', variety: 'Koroneiki', country: 'EL', place: 'Glikovrisi, Lakonia, Greece',
     irrigation: 'rainfed', treeAge: '30 years', trees: 5, period: null, locations: ['lakonia'],
     kgPerTree: 19.16, oilPct: 18.11,
     note: 'Untreated control trees, chosen for even size and fruit load. Table 1, site 1.',
     source: GROVE_SOURCES.plants2026,
   },
   {
-    id: 'gr-achaia-rainfed-15y', variety: 'Koroneiki', place: 'Kagkadi, Achaia, Greece',
+    id: 'gr-achaia-rainfed-15y', variety: 'Koroneiki', country: 'EL', place: 'Kagkadi, Achaia, Greece',
     irrigation: 'rainfed', treeAge: '15 years', trees: 3, period: null, locations: [],
     kgPerTree: 68.0, oilPct: 14.4,
     note: 'Untreated control trees, chosen for even size and fruit load. Table 1, site 2.',
     source: GROVE_SOURCES.plants2026,
   },
   {
-    id: 'gr-lakonia-rainfed-30y-2021', variety: 'Koroneiki', place: 'Petrina, Lakonia, Greece',
+    id: 'gr-lakonia-rainfed-30y-2021', variety: 'Koroneiki', country: 'EL', place: 'Petrina, Lakonia, Greece',
     irrigation: 'rainfed', treeAge: '30 years', trees: 4, period: '2021 season', locations: ['lakonia'],
     kgPerTree: 21.3, oilPct: 13.46,
     note: 'Untreated control trees, 7 m × 7 m spacing. Table 1.',
     source: GROVE_SOURCES.horticulturae2025b,
   },
   {
-    id: 'gr-lakonia-irrigated-30y-2021', variety: 'Koroneiki', place: 'Petrina, Lakonia, Greece',
+    id: 'gr-lakonia-irrigated-30y-2021', variety: 'Koroneiki', country: 'EL', place: 'Petrina, Lakonia, Greece',
     irrigation: 'irrigated', treeAge: '30 years', trees: 4, period: '2021 season', locations: ['lakonia'],
     kgPerTree: 40.4, oilPct: 17.75,
     note: 'Untreated control trees, 7 m × 7 m spacing. Table 1.',
     source: GROVE_SOURCES.horticulturae2025b,
   },
   {
-    id: 'gr-heraklion-irrigated-30y-2022', variety: 'Koroneiki', place: 'Kato Kastelliana, Heraklion, Crete',
+    id: 'gr-heraklion-irrigated-30y-2022', variety: 'Koroneiki', country: 'EL', place: 'Kato Kastelliana, Heraklion, Crete',
     irrigation: 'drip-irrigated', treeAge: '30 years', trees: 4, period: 'harvest of 19 Nov 2022', locations: ['heraklion'],
     kgPerTree: 36.1, oilPct: 25.5,
     note: 'Untreated control trees. Table 1.',
@@ -263,7 +263,7 @@ export const OLIVE_EXAMPLES = [
   ...[
     ['Arbequina', 27.1], ['Picual', 19.9], ['Manzanilla', 21.1],
   ].map(([variety, kg]) => ({
-    id: `ioc-catalonia-${variety.toLowerCase()}`, variety, place: 'Catalonia, Spain',
+    id: `ioc-catalonia-${variety.toLowerCase()}`, variety, country: 'ES', place: 'Catalonia, Spain',
     irrigation: null, treeAge: 'years 7 to 10', trees: null, period: 'recorded 1991 to 2001', locations: [],
     kgPerTree: kg, oilPct: null,
     note: `${IOC_TABLE_NOTE} Table 2, from Tous et al. (2005).`,
@@ -272,7 +272,7 @@ export const OLIVE_EXAMPLES = [
   ...[
     ['Leccino', 34.2], ['Frantoio', 25.3], ['Coratina', 13.1], ['Manzanilla', 26.1],
   ].map(([variety, kg]) => ({
-    id: `ioc-andalusia-${variety.toLowerCase()}`, variety, place: 'Andalusia, Spain',
+    id: `ioc-andalusia-${variety.toLowerCase()}`, variety, country: 'ES', place: 'Andalusia, Spain',
     irrigation: null, treeAge: 'years 7 to 10', trees: null, period: 'recorded 1991 to 2001', locations: ANDALUSIA,
     kgPerTree: kg, oilPct: null,
     note: `${IOC_TABLE_NOTE} Table 3, from del Río et al. (2005).`,

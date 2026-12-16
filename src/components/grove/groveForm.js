@@ -117,6 +117,15 @@ export const MESSAGES = {
   cleared: 'Enter a value, or reset to the source value.',
 };
 
+const COUNTRY_ADJECTIVE = { EL: 'Greek', ES: 'Spanish', IT: 'Italian' };
+
+/** Examples from the chosen location's country first, otherwise in data order. */
+export function sortedExamples(locationId, examples = OLIVE_EXAMPLES) {
+  const country = LOCATIONS[locationId]?.country;
+  if (!country) return examples;
+  return [...examples.filter((e) => e.country === country), ...examples.filter((e) => e.country !== country)];
+}
+
 function hasMillDefault(locationId) {
   return defaultMillYield(locationId) !== null;
 }
@@ -198,6 +207,18 @@ export function derive(state) {
     ? `Measured in ${example.place}, not in ${loc.label}.`
     : null;
 
+  // Flag a trial whose oil share tops its country's examples, while that share is the one in use.
+  let exampleOptimistic = null;
+  if (example?.oilPct != null && !mill.low.changed && !mill.high.changed) {
+    const peers = OLIVE_EXAMPLES.filter((e) => e.country === example.country && e.oilPct != null);
+    const top = Math.max(...peers.map((e) => e.oilPct));
+    if (peers.length > 1 && example.oilPct === top && peers.some((e) => e.oilPct < top)) {
+      exampleOptimistic =
+        `This trial's ${pctText(example.oilPct)} oil share is the highest of the ${COUNTRY_ADJECTIVE[example.country]} examples, ` +
+        'so this estimate is on the optimistic side.';
+    }
+  }
+
   const changedCount =
     (mill.low.changed ? 1 : 0) + (mill.high.changed ? 1 : 0) + GRADES.filter((g) => prices[g]?.changed).length;
 
@@ -215,6 +236,7 @@ export function derive(state) {
     result,
     example,
     exampleElsewhere,
+    exampleOptimistic,
     changedCount,
   };
 }

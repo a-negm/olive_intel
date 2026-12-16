@@ -1,9 +1,9 @@
 // Grove calculator inputs: location, trees, olives per tree (with measured examples), oil quality
 // split and the collapsed "Adjust assumptions" section. State lives in GroveCalculator.
 
-import { useId, useState } from 'react';
-import { LOCATIONS, OLIVE_EXAMPLES, VARIETIES, GRADE_LABELS, GRADES } from '@/data/grove';
-import { priceText, pctText, weekText, shortSource } from './groveForm';
+import { useId, useRef, useState } from 'react';
+import { LOCATIONS, VARIETIES, GRADE_LABELS, GRADES } from '@/data/grove';
+import { priceText, pctText, weekText, shortSource, sortedExamples } from './groveForm';
 
 const LOCATION_GROUPS = [
   ['Spain', ['jaen', 'cordoba', 'sevilla', 'granada', 'malaga']],
@@ -61,10 +61,10 @@ function ChangedBadge() {
 
 // ─── Measured examples ────────────────────────────────────────────────────────
 
-function ExampleList({ id, selectedId, onChoose }) {
+function ExampleList({ id, locationId, selectedId, onChoose }) {
   const filterId = useId();
   const [variety, setVariety] = useState('');
-  const list = OLIVE_EXAMPLES.filter((e) => !variety || e.variety === variety);
+  const list = sortedExamples(locationId).filter((e) => !variety || e.variety === variety);
   return (
     <div id={id} className="rounded-lg border border-zinc-800 bg-zinc-950/40 p-3 flex flex-col gap-3">
       <div className="flex items-center gap-2 flex-wrap">
@@ -215,6 +215,14 @@ function Assumptions({ state, view, onOverride, onReset, onResetAll }) {
 export default function GroveForm({ state, view, actions }) {
   const id = useId();
   const [showExamples, setShowExamples] = useState(false);
+  const examplesBtnRef = useRef(null);
+
+  // Choosing an example closes the list and puts focus back on the button that opened it.
+  function chooseAndClose(exampleId) {
+    actions.chooseExample(exampleId);
+    setShowExamples(false);
+    examplesBtnRef.current?.focus();
+  }
   const examplesId = `${id}-examples`;
   const kgHintId = `${id}-kg-hint`;
 
@@ -249,17 +257,8 @@ export default function GroveForm({ state, view, actions }) {
       />
 
       {/* Olives per tree */}
-      <fieldset className="relative flex flex-col gap-2 min-w-0" aria-describedby={kgHintId}>
-        <legend className={`${labelCls} leading-7`}>Olives per tree (kg)</legend>
-        <button
-          type="button"
-          className={`${smallBtnCls} absolute right-0 top-0`}
-          aria-expanded={showExamples}
-          aria-controls={examplesId}
-          onClick={() => setShowExamples((s) => !s)}
-        >
-          {showExamples ? 'Hide measured examples' : 'See measured examples'}
-        </button>
+      <fieldset className="flex flex-col gap-2 min-w-0" aria-describedby={kgHintId}>
+        <legend className={`${labelCls} mb-1`}>Olives per tree (kg)</legend>
         <p id={kgHintId} className="text-xs text-zinc-500">
           Your own figures, as a low and a high year. There is no default.
         </p>
@@ -267,16 +266,27 @@ export default function GroveForm({ state, view, actions }) {
           <TextField id={`${id}-kg-low`} label="Low, kg" value={state.kgLow} onChange={(v) => actions.setField('kgLow', v)} error={view.errors.kgLow} />
           <TextField id={`${id}-kg-high`} label="High, kg" value={state.kgHigh} onChange={(v) => actions.setField('kgHigh', v)} error={view.errors.kgHigh} />
         </div>
+        <button
+          ref={examplesBtnRef}
+          type="button"
+          className={`${smallBtnCls} self-start`}
+          aria-expanded={showExamples}
+          aria-controls={examplesId}
+          onClick={() => setShowExamples((s) => !s)}
+        >
+          {showExamples ? 'Hide measured examples' : 'See measured examples'}
+        </button>
         {view.example && (
           <div className="text-xs rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-amber-200 flex flex-col gap-1">
             <p>
               Filled from {view.example.variety}, {view.example.place}. One trial, not a typical yield. Widen the range to match your grove.
             </p>
             {view.exampleElsewhere && <p>{view.exampleElsewhere}</p>}
+            {view.exampleOptimistic && <p>{view.exampleOptimistic}</p>}
           </div>
         )}
         {showExamples && (
-          <ExampleList id={examplesId} selectedId={state.exampleId} onChoose={actions.chooseExample} />
+          <ExampleList id={examplesId} locationId={state.location} selectedId={state.exampleId} onChoose={chooseAndClose} />
         )}
       </fieldset>
 
@@ -291,7 +301,8 @@ export default function GroveForm({ state, view, actions }) {
         <p className="text-xs text-zinc-500">
           Starts at 100% extra virgin. That is a starting point, not a typical split. Extra virgin is always the rest.
         </p>
-        <div className="grid grid-cols-3 gap-3 items-start">
+        {/* items-end keeps the three boxes level when a label wraps at narrow widths */}
+        <div className="grid grid-cols-3 gap-3 items-end">
           {['virgin', 'lampante'].map((k) => (
             <TextField
               key={k}

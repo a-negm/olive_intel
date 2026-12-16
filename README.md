@@ -4,7 +4,7 @@
 
 🔗 [Live demo](https://olive-intel.ahmednegm86.workers.dev)
 
-> **Status (December 2026):** the price, production and signal figures on the page are dated snapshots from primary sources (IMF via FRED, European Commission, International Olive Council, Spanish Ministry of Agriculture), each with a source link. They are not live feeds. The Claude market outlook is paused while it is rebuilt on this data. The grove calculator works from the visitor's own grove figures and sourced assumptions; it does not call Claude.
+> **Status (December 2026):** the price, production and signal figures on the page are dated snapshots from primary sources (IMF via FRED, European Commission, International Olive Council, Spanish Ministry of Agriculture), each with a source link. They are not live feeds. The market outlook is written by Claude from this data, then edited and reviewed by Ahmed before it is published and stored in Cloudflare KV; visits never call Claude. The grove calculator works from the visitor's own grove figures and sourced assumptions; it does not call Claude.
 
 ---
 
@@ -30,7 +30,7 @@ A dashboard for olive oil market watchers: buyers, importers, traders and produc
 - **KPI strip**: IMF benchmark price, Jaén extra virgin bulk price at origin, world production and Spain production
 - **Price history chart**: IMF benchmark olive oil price (extra virgin, ex-tanker U.K.), monthly from January 2018, with markers for Spain's 2022/23 and 2024/25 harvests and the January 2024 peak
 - **Production by country**: 2026/27 forecast vs 2025/26 estimate for Spain, Italy, Greece, Portugal, Tunisia, Türkiye and Morocco
-- **Claude Market Outlook**: a directional call written by Claude from the dashboard's data, with key drivers, key risks and a plain-language summary. Paused (see Status).
+- **Claude Market Outlook**: a directional call written by Claude from the dashboard's data, with key drivers, key risks and a plain-language summary. Reviewed and edited before publishing, stored in KV and served as is; visits never call Claude.
 
 ### Grove Calculator
 
@@ -157,7 +157,7 @@ Do not edit Claude's wording by hand and keep the "Written by Claude" label. If 
 ## Roadmap
 
 **v1 (current)**
-- Market intelligence dashboard with a Claude-written outlook (paused)
+- Market intelligence dashboard with a Claude-written outlook, reviewed before publishing
 - Grove calculator: olives, oil and gross value at bulk prices, from sourced assumptions
 - Price and production data as dated snapshots from primary sources, each with a source link
 

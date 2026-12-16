@@ -52,7 +52,8 @@ export default function GroveCalculator() {
         Estimate olives, oil and the gross value of the oil at bulk prices from your own grove figures.
       </p>
 
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+      {/* No overflow-hidden here: it would stop the results column from sticking */}
+      <div className="bg-zinc-900 border border-zinc-800 rounded-xl">
         <div className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 py-3 border-b border-zinc-800">
           {state.demo ? (
             <p className="text-xs font-mono px-2 py-1 rounded border border-amber-500/40 text-amber-300">
@@ -78,9 +79,12 @@ export default function GroveCalculator() {
             <GroveForm state={state} view={view} actions={actions} />
           </div>
           <div className="md:col-span-3 p-4 md:p-6">
-            <h3 className="text-xs font-mono text-zinc-400 uppercase tracking-wide mb-4">Estimate</h3>
-            <GroveResults view={view} />
-            <p className="sr-only" aria-live="polite" aria-atomic="true">{announced}</p>
+            {/* Sticky on desktop so the estimate stays in view while the form scrolls */}
+            <div className="md:sticky md:top-4">
+              <h3 className="text-xs font-mono text-zinc-400 uppercase tracking-wide mb-4">Estimate</h3>
+              <GroveResults view={view} />
+              <p className="sr-only" aria-live="polite" aria-atomic="true">{announced}</p>
+            </div>
           </div>
         </div>
       </div>

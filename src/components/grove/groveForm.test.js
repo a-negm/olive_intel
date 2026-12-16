@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EMPTY_FORM, setField, setShare, chooseExample, setOverride, resetOverride, resetAllOverrides, loadDemo, derive,
-  parseNumber, aboutWeight, aboutEur, priceText, weekText, DEMO_EXAMPLE_ID,
+  parseNumber, aboutWeight, aboutEur, priceText, weekText, sortedExamples, DEMO_EXAMPLE_ID,
 } from './groveForm.js';
+import { OLIVE_EXAMPLES } from '../../data/grove.js';
 
 const close = (a, b, eps = 0.01) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
@@ -34,6 +35,34 @@ test('Try an example: 100 trees in Heraklion with the Heraklion trial, labelled 
 
   assert.equal(setField(s, 'trees', '120').demo, false);
   assert.equal(setShare(s, 'virgin', '10').demo, false);
+});
+
+test('optimistic note: shown for the top Greek oil share, derived from the data', () => {
+  const d = derive(loadDemo());
+  assert.equal(
+    d.exampleOptimistic,
+    "This trial's 25.5% oil share is the highest of the Greek examples, so this estimate is on the optimistic side.",
+  );
+  // Not for a lower trial, not once the visitor's own mill yield replaces the trial's, and not
+  // when the claim stops being true in the data.
+  assert.equal(derive(chooseExample(loadDemo(), 'gr-achaia-rainfed-15y')).exampleOptimistic, null);
+  assert.equal(derive(setOverride(loadDemo(), 'millLow', '20')).exampleOptimistic, null);
+  const ex = OLIVE_EXAMPLES.find((e) => e.id === 'gr-lakonia-irrigated-30y-2021');
+  const saved = ex.oilPct;
+  ex.oilPct = 30;
+  try {
+    assert.equal(derive(loadDemo()).exampleOptimistic, null);
+  } finally {
+    ex.oilPct = saved;
+  }
+});
+
+test('examples list the chosen location country first', () => {
+  const countries = (loc) => sortedExamples(loc).map((e) => e.country);
+  assert.deepEqual(countries('jaen').slice(0, 7), Array(7).fill('ES'));
+  assert.deepEqual(countries('chania').slice(0, 5), Array(5).fill('EL'));
+  assert.equal(sortedExamples('').length, OLIVE_EXAMPLES.length);
+  for (const e of OLIVE_EXAMPLES) assert.ok(['EL', 'ES'].includes(e.country), e.id);
 });
 
 test('example fill sets low and high; typing kg drops the example and its oil %', () => {
