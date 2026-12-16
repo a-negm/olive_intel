@@ -1,43 +1,48 @@
-// Bar chart of olive oil production by region (Spain, Italy, Greece, etc.) — current vs prior crop year
+// Bar chart of olive oil production by country: current crop year (forecast) vs prior (estimate).
+// Values from src/data/market.js (IOC balances). Neutral colours: higher output is not "good" for prices.
 
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { PRODUCTION, CROP_YEARS, production, pctChange, formatPct, formatDay } from '@/data/market';
 
-const PRODUCTION_DATA = [
-  { region: 'Spain',   current: 1.37, prior: 1.41 },
-  { region: 'Italy',   current: 0.30, prior: 0.23 },
-  { region: 'Greece',  current: 0.27, prior: 0.34 },
-  { region: 'Tunisia', current: 0.28, prior: 0.24 },
-  { region: 'Turkey',  current: 0.21, prior: 0.32 },
-  { region: 'Morocco', current: 0.18, prior: 0.20 },
-];
+const CURRENT = PRODUCTION.currentYear;
+const PRIOR = PRODUCTION.priorYear;
+const statusOf = (id) => CROP_YEARS.find((c) => c.id === id)?.status ?? '';
+const CURRENT_LABEL = `${CURRENT} ${statusOf(CURRENT)}`;
+const PRIOR_LABEL = `${PRIOR} ${statusOf(PRIOR)}`;
 
-const CURRENT_YEAR = '25/26';
-const PRIOR_YEAR   = '24/25';
+// Million tonnes for display; source values are thousand tonnes.
+const DATA = PRODUCTION.chartCountries.map((key) => ({
+  region: PRODUCTION.countries[key].label,
+  current: production(key, CURRENT) / 1000,
+  prior: production(key, PRIOR) / 1000,
+}));
+
+const COLOR_CURRENT = '#d4d4d8'; // zinc-300
+const COLOR_PRIOR = '#52525b';   // zinc-600
 
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   const current = payload.find((p) => p.dataKey === 'current');
-  const prior   = payload.find((p) => p.dataKey === 'prior');
-  const delta   = current && prior
-    ? (((current.value - prior.value) / prior.value) * 100).toFixed(1) : null;
+  const prior = payload.find((p) => p.dataKey === 'prior');
+  const delta = current && prior ? formatPct(pctChange(prior.value, current.value)) : null;
   return (
     <div className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2.5 shadow-xl">
       <p className="text-zinc-300 text-xs font-semibold mb-2">{label}</p>
       {current && (
         <div className="flex items-center justify-between gap-4">
-          <span className="text-[11px] text-zinc-500 font-mono">{CURRENT_YEAR}</span>
-          <span className="text-amber-400 text-[11px] font-mono font-medium">{current.value.toFixed(2)}M t</span>
+          <span className="text-[11px] text-zinc-500 font-mono">{CURRENT_LABEL}</span>
+          <span className="text-zinc-200 text-[11px] font-mono font-medium">{current.value.toFixed(2)}M t</span>
         </div>
       )}
       {prior && (
         <div className="flex items-center justify-between gap-4">
-          <span className="text-[11px] text-zinc-500 font-mono">{PRIOR_YEAR}</span>
+          <span className="text-[11px] text-zinc-500 font-mono">{PRIOR_LABEL}</span>
           <span className="text-zinc-400 text-[11px] font-mono">{prior.value.toFixed(2)}M t</span>
         </div>
       )}
-      {delta !== null && (
-        <p className={`text-[11px] font-mono mt-1 pt-1 border-t border-zinc-800 ${delta > 0 ? 'text-green-400' : 'text-red-400'}`}>
-          {delta > 0 ? '↑' : '↓'} {Math.abs(delta)}% vs prior year
+      {delta && (
+        <p className="text-[11px] font-mono mt-1 pt-1 border-t border-zinc-800 text-zinc-400">
+          {delta} vs {PRIOR}
         </p>
       )}
     </div>
@@ -48,12 +53,12 @@ function ChartLegend() {
   return (
     <div className="flex items-center gap-4">
       <div className="flex items-center gap-1.5">
-        <span className="block w-2.5 h-2.5 rounded-sm bg-amber-500" />
-        <span className="text-[10px] font-mono text-zinc-500">{CURRENT_YEAR}</span>
+        <span className="block w-2.5 h-2.5 rounded-sm" style={{ background: COLOR_CURRENT }} />
+        <span className="text-[10px] font-mono text-zinc-500">{CURRENT_LABEL}</span>
       </div>
       <div className="flex items-center gap-1.5">
-        <span className="block w-2.5 h-2.5 rounded-sm bg-zinc-600" />
-        <span className="text-[10px] font-mono text-zinc-500">{PRIOR_YEAR}</span>
+        <span className="block w-2.5 h-2.5 rounded-sm" style={{ background: COLOR_PRIOR }} />
+        <span className="text-[10px] font-mono text-zinc-500">{PRIOR_LABEL}</span>
       </div>
     </div>
   );
@@ -62,24 +67,33 @@ function ChartLegend() {
 export default function ProductionChart() {
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex flex-col gap-3 h-full">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-100">Production by Region</h2>
-          <p className="text-[11px] text-zinc-500 mt-0.5">Million metric tons · IOC estimates</p>
+          <h2 className="text-sm font-semibold text-zinc-100">Production by Country</h2>
+          <p className="text-[11px] text-zinc-500 mt-0.5">Olive oil, million tonnes</p>
         </div>
         <ChartLegend />
       </div>
 
       <ResponsiveContainer width="100%" height={248}>
-        <BarChart data={PRODUCTION_DATA} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="28%" barGap={3}>
+        <BarChart data={DATA} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="24%" barGap={3}>
           <CartesianGrid vertical={false} stroke="#27272a" strokeDasharray="3 3" />
-          <XAxis dataKey="region" tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'monospace' }} axisLine={{ stroke: '#3f3f46' }} tickLine={false} />
-          <YAxis tickFormatter={(v) => `${v.toFixed(1)}`} tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'monospace' }} axisLine={false} tickLine={false} width={28} domain={[0, 1.6]} />
+          <XAxis dataKey="region" interval={0} tick={{ fill: '#71717a', fontSize: 10, fontFamily: 'monospace' }} axisLine={{ stroke: '#3f3f46' }} tickLine={false} />
+          <YAxis tickFormatter={(v) => `${v.toFixed(1)}`} tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'monospace' }} axisLine={false} tickLine={false} width={28} domain={[0, 1.8]} />
           <Tooltip content={<ChartTooltip />} cursor={{ fill: '#27272a' }} />
-          <Bar dataKey="prior"   fill="#52525b" radius={[3, 3, 0, 0]} isAnimationActive={false} />
-          <Bar dataKey="current" fill="#f59e0b" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="prior"   fill={COLOR_PRIOR}   radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="current" fill={COLOR_CURRENT} radius={[3, 3, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
+
+      <a
+        href={PRODUCTION.source.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-[10px] text-zinc-500 hover:text-zinc-300 underline decoration-zinc-700 underline-offset-2 self-start"
+      >
+        Source: International Olive Council balances, as of {formatDay(PRODUCTION.source.asOf)}
+      </a>
     </div>
   );
 }

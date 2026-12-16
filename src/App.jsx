@@ -29,10 +29,10 @@ export default function App() {
         </a>
       </div>
 
-      {/* Re-verification notice (remove once the sourced market data module lands) */}
+      {/* Re-verification notice (remove once the price history chart is rebuilt from source data) */}
       <div role="status" className="w-full bg-zinc-900/60 border-b border-zinc-800 px-6 py-2">
         <span className="text-zinc-400 text-xs font-mono">
-          Note: market figures on this page are being re-verified against their sources. Until then, treat prices, production figures and signals as unverified.
+          Note: the price history chart is being re-verified against its source. Figures in the cards and production chart link to their sources.
         </span>
       </div>
 
