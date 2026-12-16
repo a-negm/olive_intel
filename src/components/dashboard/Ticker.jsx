@@ -31,11 +31,11 @@ const SEED_EVENTS = [
 
 // Used when Claude is unavailable so the ticker is never empty
 const FALLBACK_TAGS = {
-  1: { tag: 'BEARISH MARGIN', explanation: 'Higher energy costs squeeze producer margins' },
-  2: { tag: 'BEARISH PRICE',  explanation: 'Major supply recovery drives prices lower' },
-  3: { tag: 'BEARISH MARGIN', explanation: 'Logistics cost spike hits export margins' },
-  4: { tag: 'WATCH',          explanation: 'Tariff outcome uncertain, monitor closely' },
-  5: { tag: 'BULLISH PRICE',  explanation: 'Drought risk threatens Andalusia output' },
+  1: { tag: 'BEARISH MARGIN', explanation: 'Downward pressure likely — energy costs squeeze producer margins' },
+  2: { tag: 'BEARISH PRICE',  explanation: 'Downward pressure likely — major supply recovery drives prices lower' },
+  3: { tag: 'BEARISH MARGIN', explanation: 'Downward pressure likely — logistics cost spike hits export margins' },
+  4: { tag: 'WATCH',          explanation: 'No clear edge — avoid major decisions' },
+  5: { tag: 'BULLISH PRICE',  explanation: 'Upward pressure building — drought risk threatens Andalusia output' },
 };
 
 // ─── Style map ────────────────────────────────────────────────────────────────
@@ -55,16 +55,16 @@ const SYSTEM_PROMPT = `You are a market intelligence tagger for the global olive
 Given a JSON array of market events, return a JSON array of tags. Nothing else — no prose, no markdown fences.
 
 Tag definitions (pick exactly one per event):
-  BEARISH PRICE   — likely pushes olive oil prices down (supply recovery, demand collapse)
-  BULLISH PRICE   — likely pushes prices up (harvest failure, supply disruption, demand surge)
-  BEARISH MARGIN  — hurts producer or grower margins regardless of olive oil price (energy costs, freight, input prices)
-  WATCH           — developing situation, price impact genuinely uncertain — monitor closely
-  NEUTRAL         — negligible direct price or margin effect
+  BEARISH PRICE   — likely pushes olive oil prices down (supply recovery, demand collapse); begin explanation with "Downward pressure likely —"
+  BULLISH PRICE   — likely pushes prices up (harvest failure, supply disruption, demand surge); begin explanation with "Upward pressure building —"
+  BEARISH MARGIN  — hurts producer or grower margins regardless of olive oil price (energy costs, freight, input prices); begin explanation with "Downward pressure likely —"
+  WATCH           — developing situation, price impact genuinely uncertain; set explanation to exactly "No clear edge — avoid major decisions"
+  NEUTRAL         — negligible direct price or margin effect; set explanation to exactly "Market lacks directional signal"
 
 Output schema per item:
   { "id": number, "tag": string, "explanation": string }
 
-explanation: one plain-English sentence, max 12 words, no hedging language.`;
+explanation: one plain-English sentence, max 15 words. Use the exact opening phrase or exact text specified above.`;
 
 // ─── Component ────────────────────────────────────────────────────────────────
 

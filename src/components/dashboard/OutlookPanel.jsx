@@ -40,6 +40,10 @@ Given current market data, return a structured directional outlook as a single J
 
 Output schema (return exactly this structure):
 {
+  "ompi_score": integer,
+  "ompi_status": "BEARISH PRESSURE" | "NEUTRAL" | "BULLISH PRESSURE",
+  "recommendation": "SELL" | "HOLD" | "DELAY" | "NO CLEAR EDGE",
+  "time_horizon": "string",
   "direction": "BEARISH" | "BULLISH" | "NEUTRAL",
   "confidence": "low" | "medium" | "high",
   "key_drivers": ["string", "string"],
@@ -48,13 +52,17 @@ Output schema (return exactly this structure):
 }
 
 Field definitions:
+  ompi_score    — Olive Market Pressure Index: integer 0–100. Derive from: Spain production delta (weight heavily), global inventory trajectory, energy cost trend, and demand indicators in the context. Low score = bearish pressure, high score = bullish pressure.
+  ompi_status   — BEARISH PRESSURE (score 0–39), NEUTRAL (40–60), BULLISH PRESSURE (61–100)
+  recommendation — near-term actionable call for producers and buyers: SELL (move inventory now, prices likely falling), HOLD (retain positions, direction favourable or unclear but manageable), DELAY (postpone major purchase or sale decisions for 2–3 weeks), NO CLEAR EDGE (signals too conflicting for a directional call)
+  time_horizon   — the window this recommendation applies to, e.g. "2–3 weeks" or "3–5 weeks"
   direction    — price outlook over the next 3–6 months: BEARISH (declining), BULLISH (rising), NEUTRAL (range-bound)
   confidence   — how clearly the signals align: low (conflicting), medium (directional but uncertain), high (strong consensus)
   key_drivers  — 2–3 factors actively pushing price in the called direction; each max 15 words, plain English
   key_risks    — 2–3 factors that could reverse or disrupt your call; each max 15 words, plain English
-  summary      — 2–3 sentences a producer or buyer can act on; no hedging language, no disclaimers
+  summary      — 2–3 sentences a producer or buyer can act on. If direction is BEARISH begin with "Downward pressure likely —". If BULLISH begin with "Upward pressure building —". If NEUTRAL begin with "Market lacks directional signal —". No hedging language, no disclaimers.
 
-This tool explicitly does not predict precise price levels — only direction and confidence.`;
+This tool explicitly does not predict precise price levels — only direction, confidence, and near-term recommendations.`;
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
@@ -62,6 +70,19 @@ const DIRECTION_STYLES = {
   BEARISH: { badge: 'bg-red-500/15 text-red-400 border border-red-500/30',     accent: 'text-red-400',   bar: 'bg-red-500'   },
   BULLISH: { badge: 'bg-green-500/15 text-green-400 border border-green-500/30', accent: 'text-green-400', bar: 'bg-green-500' },
   NEUTRAL: { badge: 'bg-zinc-700/40 text-zinc-300 border border-zinc-600/30',  accent: 'text-zinc-300',  bar: 'bg-zinc-500'  },
+};
+
+const RECOMMENDATION_STYLES = {
+  'SELL':          'bg-red-500/15 text-red-400 border border-red-500/30',
+  'HOLD':          'bg-green-500/15 text-green-400 border border-green-500/30',
+  'DELAY':         'bg-amber-500/15 text-amber-400 border border-amber-500/30',
+  'NO CLEAR EDGE': 'bg-zinc-700/40 text-zinc-300 border border-zinc-600/30',
+};
+
+const OMPI_STATUS_STYLES = {
+  'BEARISH PRESSURE': 'text-red-400',
+  'NEUTRAL':          'text-zinc-400',
+  'BULLISH PRESSURE': 'text-green-400',
 };
 
 const CONFIDENCE_PCT = { low: 25, medium: 55, high: 85 };
@@ -146,14 +167,40 @@ function SignalColumn({ title, icon, iconClass, items, dotClass }) {
 
 function OutlookContent({ data }) {
   const [expanded, setExpanded] = useState(false);
-  const styles    = DIRECTION_STYLES[data.direction] ?? DIRECTION_STYLES.NEUTRAL;
-  const confStr   = String(data.confidence ?? 'medium').toLowerCase();
-  const confPct   = CONFIDENCE_PCT[confStr] ?? 55;
-  const confLabel = confStr.charAt(0).toUpperCase() + confStr.slice(1);
+  const styles     = DIRECTION_STYLES[data.direction] ?? DIRECTION_STYLES.NEUTRAL;
+  const recStyle   = RECOMMENDATION_STYLES[data.recommendation] ?? RECOMMENDATION_STYLES['NO CLEAR EDGE'];
+  const ompiStyle  = OMPI_STATUS_STYLES[data.ompi_status] ?? 'text-zinc-400';
+  const confStr    = String(data.confidence ?? 'medium').toLowerCase();
+  const confPct    = CONFIDENCE_PCT[confStr] ?? 55;
+  const confLabel  = confStr.charAt(0).toUpperCase() + confStr.slice(1);
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6">
-      {/* Direction + confidence — always visible */}
+    <div className="flex flex-col gap-5 p-4 md:p-6">
+
+      {/* OMPI line */}
+      {data.ompi_score != null && (
+        <p className="font-mono text-[10px] tracking-widest text-zinc-500 uppercase">
+          OLIVE MARKET PRESSURE INDEX
+          <span className="text-zinc-300 mx-1.5">·</span>
+          <span className="text-zinc-200">{data.ompi_score}</span>
+          <span className="text-zinc-300 mx-1.5">·</span>
+          <span className={ompiStyle}>{data.ompi_status}</span>
+        </p>
+      )}
+
+      {/* Recommendation badge */}
+      {data.recommendation && (
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className={`px-4 py-1.5 rounded-lg border font-mono text-xl font-bold tracking-widest ${recStyle}`}>
+            {data.recommendation}
+          </span>
+          {data.time_horizon && (
+            <span className="font-mono text-[11px] text-zinc-500">{data.time_horizon}</span>
+          )}
+        </div>
+      )}
+
+      {/* Direction + confidence */}
       <div className="flex items-start gap-6 flex-wrap">
         <span className={`px-4 py-1.5 rounded-lg border font-mono text-xl font-bold tracking-widest ${styles.badge}`}>
           {data.direction}
@@ -217,7 +264,7 @@ export default function OutlookPanel() {
               content: `Generate a market outlook based on these current signals:\n\n${JSON.stringify(MARKET_SIGNALS, null, 2)}`,
             },
           ],
-          max_tokens: 600,
+          max_tokens: 900,
         });
 
         if (cancelled) return;
