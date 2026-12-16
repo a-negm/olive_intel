@@ -2,7 +2,7 @@
 // Values from src/data/market.js (IOC balances). Neutral colours: higher output is not "good" for prices.
 
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
-import { PRODUCTION, CROP_YEARS, production, pctChange, formatPct, formatDay } from '@/data/market';
+import { PRODUCTION, CROP_YEARS, production, pctChange, formatPct, formatDay, millionsText } from '@/data/market';
 
 const CURRENT = PRODUCTION.currentYear;
 const PRIOR = PRODUCTION.priorYear;
@@ -31,13 +31,13 @@ function ChartTooltip({ active, payload, label }) {
       {current && (
         <div className="flex items-center justify-between gap-4">
           <span className="text-[11px] text-zinc-500 font-mono">{CURRENT_LABEL}</span>
-          <span className="text-zinc-200 text-[11px] font-mono font-medium">{current.value.toFixed(2)}M t</span>
+          <span className="text-zinc-200 text-[11px] font-mono font-medium">{millionsText(current.value * 1000)}M t</span>
         </div>
       )}
       {prior && (
         <div className="flex items-center justify-between gap-4">
           <span className="text-[11px] text-zinc-500 font-mono">{PRIOR_LABEL}</span>
-          <span className="text-zinc-400 text-[11px] font-mono">{prior.value.toFixed(2)}M t</span>
+          <span className="text-zinc-400 text-[11px] font-mono">{millionsText(prior.value * 1000)}M t</span>
         </div>
       )}
       {delta && (

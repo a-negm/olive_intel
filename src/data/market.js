@@ -64,6 +64,11 @@ export function formatPct(pct) {
   return `${pct > 0 ? '+' : '−'}${abs}%`;
 }
 
+/** Thousand tonnes to million tonnes with 2 decimals, rounding half up (1,295 kt -> "1.30"). */
+export function millionsText(kt) {
+  return (Math.round(kt / 10) / 100).toFixed(2);
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export function formatMonth(ym) {
   const [y, m] = ym.split('-').map(Number);
