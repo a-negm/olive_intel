@@ -51,7 +51,7 @@ function handleOutlook() {
     generated_at: null,
     model: null,
     data_as_of: null,
-    message: 'The market outlook is being updated while market figures are re-verified.',
+    message: 'The market outlook is being rebuilt on the sourced data shown on this page.',
   });
 }
 

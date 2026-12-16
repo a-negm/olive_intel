@@ -67,7 +67,12 @@ function buildCards() {
       deltaContext: imf.yearAgoMonth ? `vs ${formatMonth(imf.yearAgoMonth)}` : null,
       period: `${formatMonth(imf.month)}, monthly`,
       tone: priceTone(imf.yoyPct),
-      sparkData: spark(IMF_PRICE.series.slice(-6).map(([, v]) => v)),
+      // Same 13 months the year-on-year change compares (e.g. Oct 2025 to Oct 2026).
+      sparkData: spark(
+        IMF_PRICE.series
+          .filter(([m]) => !imf.yearAgoMonth || m >= imf.yearAgoMonth)
+          .map(([, v]) => v),
+      ),
       source: { name: 'IMF via FRED', url: IMF_PRICE.source.url },
     },
     {

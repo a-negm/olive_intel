@@ -132,7 +132,7 @@ npm run build && npx wrangler deploy --dry-run
 **v1 (current)**
 - Market intelligence dashboard with a Claude-written outlook (paused)
 - Grove calculator with yield and revenue estimation (paused)
-- Hardcoded price and production data (being re-verified)
+- Price and production data as dated snapshots from primary sources, each with a source link
 
 **v2 (planned)**
 - Live FRED API integration for monthly price data
@@ -147,7 +147,7 @@ npm run build && npx wrangler deploy --dry-run
 
 Built in one day as an AI-native portfolio project — to demonstrate what product thinking looks like when Claude is the reasoning layer, not just an autocomplete.
 
-The problem is real and the tool is live. The data behind it is being re-verified.
+The problem is real and the tool is live. Every figure on the page links to its source.
 
 ---
 

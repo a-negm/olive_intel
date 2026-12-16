@@ -9,7 +9,7 @@ const DIRECTION_STYLES = {
   NEUTRAL: 'bg-zinc-700/40 text-zinc-300 border border-zinc-600/30',
 };
 
-const UNAVAILABLE_MESSAGE = 'The market outlook is being updated while market figures are re-verified.';
+const UNAVAILABLE_MESSAGE = 'The market outlook is being rebuilt on the sourced data shown on this page.';
 
 function formatDate(iso) {
   if (!iso) return null;
