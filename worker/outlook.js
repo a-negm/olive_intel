@@ -1,8 +1,9 @@
 // Outlook generation and caching for GET /api/outlook.
 //
-// Pure logic with injected dependencies (KV, Claude call, clock), so it can be tested with mocks.
-// Claude only sees figures and signals from src/data/market.js; its output is validated in code
-// (numbers must appear in the input, evidence must point at real data points) before it is stored.
+// Pure logic with injected dependencies (KV, Claude call, clock, waitUntil), so it can be tested
+// with mocks. Claude only sees figures and signals from src/data/market.js; its output is validated
+// in code (numbers must appear in the input, evidence must point at real data points, drivers must
+// be causes rather than price moves, no relative time words) before it is stored.
 
 import {
   IMF_PRICE, imfLatest, JAEN_WEEKLY, jaenLatest, PRODUCTION, production, CROP_YEARS,
@@ -11,7 +12,8 @@ import {
 
 export const MODEL = 'claude-haiku-5-5';
 export const MODEL_LABEL = 'Claude Haiku 5.5';
-export const PROMPT_VERSION = 'outlook-v2';
+// Bump on ANY change to SYSTEM_PROMPT or the schema: the cache key uses this version, not the text.
+export const PROMPT_VERSION = 'outlook-v4';
 export const RESPONSE_VERSION = 1;
 
 const LOCK_TTL_SECONDS = 60;          // KV minimum expirationTtl
@@ -55,18 +57,20 @@ export function buildOutlookInput() {
   const JAEN_MEASURES =
     'Bulk price at origin in Jaén, Spain (European Commission weekly price), not retail or bottled. EUR per kg.';
 
+  // kind: 'price' (evidence of direction, not a cause), 'supply', 'trade'
   const points = [
-    { id: 'imf_price_latest', label: 'IMF benchmark price', value: usd(imf.value), period: formatMonth(imf.month), status: 'published', measures: IMF_MEASURES, source: imfSrc },
-    { id: 'imf_price_year_ago', label: 'IMF benchmark price a year earlier', value: usd(imf.yearAgoValue), period: formatMonth(imf.yearAgoMonth), status: 'published', measures: IMF_MEASURES, source: imfSrc },
-    { id: 'imf_price_yoy_change', label: 'IMF benchmark price, change over the year', value: formatPct(imf.yoyPct), period: `${formatMonth(imf.yearAgoMonth)} to ${formatMonth(imf.month)}`, status: 'computed', measures: IMF_MEASURES, source: imfSrc },
-    { id: 'imf_price_peak', label: 'IMF benchmark price, highest month since 2018', value: usd(peak[1]), period: formatMonth(peak[0]), status: 'published', measures: IMF_MEASURES, source: imfSrc },
-    { id: 'jaen_evoo_latest', label: 'Jaén extra virgin price', value: eur(j.extraVirginEurPerKg), period: weekText(j.weekFrom, j.weekTo), status: 'published', measures: JAEN_MEASURES, source: ecSrc },
-    { id: 'jaen_evoo_prior_week', label: 'Jaén extra virgin price, prior week', value: eur(prevWeek[2] / 100), period: weekText(prevWeek[0], prevWeek[1]), status: 'published', measures: JAEN_MEASURES, source: ecSrc },
-    { id: 'jaen_evoo_week_change', label: 'Jaén extra virgin price, change on prior week', value: formatPct(j.extraVirginWowPct), period: weekText(j.weekFrom, j.weekTo), status: 'computed', measures: JAEN_MEASURES, source: ecSrc },
-    { id: 'jaen_evoo_since_october', label: 'Jaén extra virgin price, change since mid-October', value: formatPct(pctChange(firstWeek[2], weeks[weeks.length - 1][2])), period: `week to ${formatDay(firstWeek[1])} vs week to ${formatDay(j.weekTo)}`, status: 'computed', measures: JAEN_MEASURES, source: ecSrc },
-    { id: 'jaen_lampante_latest', label: 'Jaén lampante price', value: eur(j.lampanteEurPerKg), period: weekText(j.weekFrom, j.weekTo), status: 'published', measures: 'Bulk price at origin in Jaén for lampante (non-edible until refined) olive oil, EUR per kg.', source: ecSrc },
-    { id: 'world_production_current', label: 'World olive oil production', value: mt(production('world', cur)), period: cur, status: statusOf(cur), measures: 'Thousand-tonne IOC balance, shown in million tonnes.', source: iocSrc },
-    { id: 'world_production_prior', label: 'World olive oil production', value: mt(production('world', prior)), period: prior, status: statusOf(prior), measures: 'Thousand-tonne IOC balance, shown in million tonnes.', source: iocSrc },
+    { id: 'imf_price_latest', kind: 'price', label: 'IMF benchmark price', value: usd(imf.value), period: formatMonth(imf.month), status: 'published', measures: IMF_MEASURES, source: imfSrc },
+    { id: 'imf_price_year_ago', kind: 'price', label: 'IMF benchmark price a year earlier', value: usd(imf.yearAgoValue), period: formatMonth(imf.yearAgoMonth), status: 'published', measures: IMF_MEASURES, source: imfSrc },
+    { id: 'imf_price_yoy_change', kind: 'price', label: 'IMF benchmark price, change over the year', value: formatPct(imf.yoyPct), period: `${formatMonth(imf.yearAgoMonth)} to ${formatMonth(imf.month)}`, status: 'computed', measures: IMF_MEASURES, source: imfSrc },
+    { id: 'imf_price_peak', kind: 'price', label: 'IMF benchmark price, highest month since 2018', value: usd(peak[1]), period: formatMonth(peak[0]), status: 'published', measures: IMF_MEASURES, source: imfSrc },
+    { id: 'jaen_evoo_mid_october', kind: 'price', label: 'Jaén extra virgin price, mid-October', value: eur(firstWeek[2] / 100), period: weekText(firstWeek[0], firstWeek[1]), status: 'published', measures: JAEN_MEASURES, source: ecSrc },
+    { id: 'jaen_evoo_latest', kind: 'price', label: 'Jaén extra virgin price', value: eur(j.extraVirginEurPerKg), period: weekText(j.weekFrom, j.weekTo), status: 'published', measures: JAEN_MEASURES, source: ecSrc },
+    { id: 'jaen_evoo_prior_week', kind: 'price', label: 'Jaén extra virgin price, prior week', value: eur(prevWeek[2] / 100), period: weekText(prevWeek[0], prevWeek[1]), status: 'published', measures: JAEN_MEASURES, source: ecSrc },
+    { id: 'jaen_evoo_week_change', kind: 'price', label: 'Jaén extra virgin price, change on prior week', value: formatPct(j.extraVirginWowPct), period: weekText(j.weekFrom, j.weekTo), status: 'computed', measures: JAEN_MEASURES, source: ecSrc },
+    { id: 'jaen_evoo_since_october', kind: 'price', label: 'Jaén extra virgin price, change since mid-October', value: formatPct(pctChange(firstWeek[2], weeks[weeks.length - 1][2])), period: `week to ${formatDay(firstWeek[1])} vs week to ${formatDay(j.weekTo)}`, status: 'computed', measures: JAEN_MEASURES, source: ecSrc },
+    { id: 'jaen_lampante_latest', kind: 'price', label: 'Jaén lampante price', value: eur(j.lampanteEurPerKg), period: weekText(j.weekFrom, j.weekTo), status: 'published', measures: 'Bulk price at origin in Jaén for lampante (non-edible until refined) olive oil, EUR per kg.', source: ecSrc },
+    { id: 'world_production_current', kind: 'supply', label: 'World olive oil production', value: mt(production('world', cur)), period: cur, status: statusOf(cur), measures: 'Thousand-tonne IOC balance, shown in million tonnes.', source: iocSrc },
+    { id: 'world_production_prior', kind: 'supply', label: 'World olive oil production', value: mt(production('world', prior)), period: prior, status: statusOf(prior), measures: 'Thousand-tonne IOC balance, shown in million tonnes.', source: iocSrc },
   ];
 
   for (const key of PRODUCTION.chartCountries) {
@@ -74,15 +78,16 @@ export function buildOutlookInput() {
     const a = production(key, prior);
     const b = production(key, cur);
     points.push(
-      { id: `${key}_production_current`, label: `${label} olive oil production`, value: mt(b), period: cur, status: statusOf(cur), measures: 'IOC balance.', source: iocSrc },
-      { id: `${key}_production_prior`, label: `${label} olive oil production`, value: mt(a), period: prior, status: statusOf(prior), measures: 'IOC balance.', source: iocSrc },
-      { id: `${key}_production_change`, label: `${label} olive oil production, change`, value: formatPct(pctChange(a, b)), period: `${prior} to ${cur}`, status: 'computed', measures: 'IOC balance.', source: iocSrc },
+      { id: `${key}_production_current`, kind: 'supply', label: `${label} olive oil production`, value: mt(b), period: cur, status: statusOf(cur), measures: 'IOC balance.', source: iocSrc },
+      { id: `${key}_production_prior`, kind: 'supply', label: `${label} olive oil production`, value: mt(a), period: prior, status: statusOf(prior), measures: 'IOC balance.', source: iocSrc },
+      { id: `${key}_production_change`, kind: 'supply', label: `${label} olive oil production, change`, value: formatPct(pctChange(a, b)), period: `${prior} to ${cur}`, status: 'computed', measures: 'IOC balance.', source: iocSrc },
     );
   }
 
   for (const s of SIGNALS) {
     points.push({
       id: `signal_${s.id.replace(/[^a-z0-9]+/gi, '_')}`,
+      kind: /import|export|quota|tariff/i.test(s.text) ? 'trade' : 'supply',
       label: 'Market signal',
       value: s.text,
       period: formatDay(s.date),
@@ -98,6 +103,9 @@ export function buildOutlookInput() {
     data_as_of: dataAsOf,
     notes: [
       'The IMF benchmark and the Jaén price measure different things: a delivered international benchmark versus a bulk price at origin. They can move in opposite directions.',
+      `The latest IMF figure is for ${formatMonth(imf.month)}; the latest Jaén figure is for the ${weekText(j.weekFrom, j.weekTo)}. ` +
+        `Compare them only over overlapping periods (for example IMF ${formatMonth(imf.month)} with Jaén mid-October), ` +
+        'and mention the time gap whenever both appear. Do not say one has or has not followed the other.',
       'Published world production growth rates for 2026/27 differ by source, so no world growth percentage is given. Describe world production only as higher or lower.',
       'Crop years run October to September. Status words: final, provisional, estimate, forecast.',
     ],
@@ -109,21 +117,30 @@ export function buildOutlookInput() {
 
 export const SYSTEM_PROMPT = `You write a short directional outlook for the olive oil market for Olive Intel, a public dashboard for producers and buyers.
 
-You receive a JSON object with data points (each has an id, label, value, period, status, what it measures and a source) and notes. Use only this data. Do not use outside knowledge, and do not invent events, causes, figures or dates.
+You receive a JSON object with data points (each has an id, kind, label, value, period, status, what it measures and a source) and notes. Use only this data. Do not use outside knowledge, and do not invent events, causes, figures or dates.
 
 Rules:
 - Direction is your reading of where prices are more likely to move over the next few months: BEARISH, BULLISH or NEUTRAL. NEUTRAL and low confidence are valid answers when the data is mixed or thin.
-- The IMF benchmark price (delivered, international, monthly) and the Jaén price (bulk at origin, weekly) measure different things. If they point in different directions, say so and explain the difference. Do not pick one and ignore the other.
-- Give 1 to 3 key drivers and 1 to 3 key risks. Each is one plain-English sentence of at most 30 words. In "evidence", list the 1 to 3 ids of the data points that most directly support it.
+- Key drivers are causes: supply, production, trade or stocks (data points of kind "supply" or "trade"). A price change is evidence of direction, not a driver: describe price moves in the summary, not as drivers.
+- Key risks are things that could make the call wrong. Prefer causes over price moves.
+- One idea per driver or risk: one subject and one claim. Do not join two separate claims with "and". Each is one plain-English sentence of at most 30 words.
+- For changes, put the direction in words and the number without a sign, for example "down 32.6%" or "up 23.8%", never "down −32.6%". In "evidence", list the 1 to 3 ids of the data points that most directly support it.
+- Give 1 to 3 key drivers and 1 to 3 key risks.
 - Each conclusion must follow from its evidence. More production or more imports add supply; less adds scarcity. Keep crop years apart: do not present a 2025/26 fact as if it described 2026/27.
+- The IMF benchmark (delivered, international, monthly) and the Jaén price (bulk at origin, weekly) measure different things and cover different periods. Compare them only over overlapping periods, mention the time gap whenever both appear, and never say one has or has not followed the other.
+- The text is stored and read later, so never use relative time words such as "last week", "this week", "latest", "recently", "currently", "now" or "today". Write the period instead, for example "in the week to 6 Dec 2026" or "in Oct 2026".
 - The summary is 2 or 3 plain sentences, at most 70 words.
 - Any number you write must be copied exactly as it appears in a value or period in the input (for example "+23.8%", "3.74M t", "€3.03/kg", "2026/27"). Do not round, convert or calculate new numbers. Prefer words over numbers when unsure.
 - No price targets, no price levels for the future, and no instructions to buy, sell or hold.
 - Mention status where it matters (for example that 2026/27 figures are forecasts).
 - Do not use em dashes.`;
 
-export function outlookSchema(ids) {
-  const item = {
+const isCauseId = (p) => p.kind !== 'price';
+
+export function outlookSchema(input) {
+  const allIds = input.data_points.map((p) => p.id);
+  const causeIds = input.data_points.filter(isCauseId).map((p) => p.id);
+  const item = (ids) => ({
     type: 'object',
     properties: {
       text: { type: 'string' },
@@ -131,14 +148,14 @@ export function outlookSchema(ids) {
     },
     required: ['text', 'evidence'],
     additionalProperties: false,
-  };
+  });
   return {
     type: 'object',
     properties: {
       direction: { type: 'string', enum: ['BEARISH', 'BULLISH', 'NEUTRAL'] },
       confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
-      key_drivers: { type: 'array', items: item },
-      key_risks: { type: 'array', items: item },
+      key_drivers: { type: 'array', items: item(causeIds) },  // drivers can only cite causes
+      key_risks: { type: 'array', items: item(allIds) },
       summary: { type: 'string' },
     },
     required: ['direction', 'confidence', 'key_drivers', 'key_risks', 'summary'],
@@ -161,6 +178,7 @@ export function allowedNumbers(input) {
 }
 
 const ADVICE_RE = /\b(buy|sell|buying|selling now|price target|target price)\b/i;
+const RELATIVE_TIME_RE = /\b(last week|this week|next week|last month|this month|this year|recently|currently|now|today|yesterday)\b/i;
 
 /** Returns a list of problems; empty means valid. */
 export function validateOutlook(out, input) {
@@ -171,7 +189,7 @@ export function validateOutlook(out, input) {
   if (typeof out.summary !== 'string' || !out.summary.trim()) errors.push('empty summary');
   else if (out.summary.length > MAX_SUMMARY_CHARS) errors.push('summary too long');
 
-  const ids = new Set(input.data_points.map((p) => p.id));
+  const byId = new Map(input.data_points.map((p) => [p.id, p]));
   for (const field of ['key_drivers', 'key_risks']) {
     const list = out[field];
     if (!Array.isArray(list) || list.length < 1 || list.length > MAX_ITEMS) {
@@ -181,8 +199,15 @@ export function validateOutlook(out, input) {
     list.forEach((it, i) => {
       if (typeof it?.text !== 'string' || !it.text.trim()) errors.push(`${field}[${i}]: empty text`);
       else if (it.text.length > MAX_ITEM_CHARS) errors.push(`${field}[${i}]: too long`);
-      if (!Array.isArray(it?.evidence) || it.evidence.length === 0) errors.push(`${field}[${i}]: no evidence`);
-      else for (const id of it.evidence) if (!ids.has(id)) errors.push(`${field}[${i}]: unknown data point "${id}"`);
+      if (!Array.isArray(it?.evidence) || it.evidence.length === 0) {
+        errors.push(`${field}[${i}]: no evidence`);
+        return;
+      }
+      for (const id of it.evidence) {
+        const p = byId.get(id);
+        if (!p) errors.push(`${field}[${i}]: unknown data point "${id}"`);
+        else if (field === 'key_drivers' && !isCauseId(p)) errors.push(`key_drivers[${i}]: price data point "${id}" is not a cause`);
+      }
     });
   }
 
@@ -192,13 +217,20 @@ export function validateOutlook(out, input) {
     if (typeof t !== 'string') continue;
     for (const n of canonicalNumbers(t)) if (!allowed.has(n)) errors.push(`number not in input: ${n}`);
     if (ADVICE_RE.test(t)) errors.push('contains trading advice wording');
+    const rel = t.match(RELATIVE_TIME_RE);
+    if (rel) errors.push(`relative time word: "${rel[0]}"`);
   }
   return errors;
 }
 
 /** Light normalisation that does not change meaning: trims and replaces em dashes (UI copy rule). */
 export function normaliseOutlook(out) {
-  const fix = (s) => s.replace(/\s*—\s*/g, ', ').trim();
+  // Also drop a doubled sign after a direction word ("down −32.6%" -> "down 32.6%"); same meaning.
+  const fix = (s) => s
+    .replace(/\s*—\s*/g, ', ')
+    .replace(/\b(down|fell|fall|falls|lower|decline[sd]?)\s+[−-](?=\d)/gi, '$1 ')
+    .replace(/\b(up|rose|rise|rises|higher|increase[sd]?)\s+\+(?=\d)/gi, '$1 ')
+    .trim();
   return {
     direction: out.direction,
     confidence: out.confidence,
@@ -235,9 +267,10 @@ function resolveEvidence(ids, input) {
   });
 }
 
-function toResponse(status, record, input, message = null) {
+// `generating` tells the panel to check again shortly (additive field, response version unchanged).
+function toResponse(status, record, input, message = null, generating = false) {
   if (!record) {
-    return { version: RESPONSE_VERSION, status: 'unavailable', outlook: null, generated_at: null, model: null, model_label: null, data_as_of: null, message };
+    return { version: RESPONSE_VERSION, status: 'unavailable', outlook: null, generated_at: null, model: null, model_label: null, data_as_of: null, message, generating };
   }
   const evInput = record.input ?? input;
   const o = record.outlook;
@@ -256,8 +289,13 @@ function toResponse(status, record, input, message = null) {
     model_label: record.model_label,
     data_as_of: record.data_as_of,
     message,
+    generating,
   };
 }
+
+const MSG_WRITING = 'A new outlook is being written. Check back shortly.';
+const MSG_FAILED = 'A new outlook could not be written. Showing the last one available.';
+const MSG_CAP = 'The daily limit for new outlooks has been reached. Showing the last one available.';
 
 // ─── Main flow ─────────────────────────────────────────────────────────────────
 
@@ -265,80 +303,107 @@ function toResponse(status, record, input, message = null) {
  * deps: {
  *   kv: { get(key), put(key, value, opts), delete(key) },
  *   generate(input, schema) -> Promise<{ output, usage }>   (one Claude call, no retries)
+ *   waitUntil(promise)  optional: keeps generation running if the visitor disconnects
  *   now() -> Date, dailyCap, cooldownSeconds, log(event, details)
  * }
  */
 export async function getOutlook(deps) {
-  const { kv, generate, now = () => new Date(), dailyCap = 20, cooldownSeconds = 900, log = () => {} } = deps;
+  const {
+    kv, generate, waitUntil, now = () => new Date(), dailyCap = 20, cooldownSeconds = 900, log = () => {},
+  } = deps;
   const input = buildOutlookInput();
 
   if (!kv) return toResponse('unavailable', null, input, 'The market outlook is not available right now.');
 
   const hash = await inputHash(input);
   const readJson = async (key) => {
-    const raw = await kv.get(key);
-    if (!raw) return null;
-    try { return JSON.parse(raw); } catch { return null; }
+    try {
+      const raw = await kv.get(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (err) {
+      log('kv_read_failed', { key: key.split(':').slice(0, 2).join(':'), kind: err?.name });
+      return null;
+    }
+  };
+  // KV allows about one write per second per key; a failed best-effort write must not become a 500.
+  const safe = async (what, fn) => {
+    try { await fn(); return true; } catch (err) { log('kv_write_failed', { what, kind: err?.name }); return false; }
   };
 
   // 1. Cache hit for the current data, prompt version and model.
   const current = await readJson(KEYS.record(hash));
   if (current) return toResponse('ok', current, input);
 
-  const fallback = async (message) => {
+  const fallback = async (message, generating = false) => {
     const last = await readJson(KEYS.lastGood);
-    return last ? toResponse('stale', last, input, message) : toResponse('unavailable', null, input, message);
+    return last
+      ? toResponse('stale', last, input, message, generating)
+      : toResponse('unavailable', null, input, message, generating);
   };
 
   // 2. Someone else is generating, or a recent attempt failed: do not call again.
-  if (await kv.get(KEYS.lock(hash))) return fallback('A new outlook is being written. Check back shortly.');
-  if (await kv.get(KEYS.cooldown(hash))) return fallback('A new outlook could not be written. Showing the last one available.');
+  if (await kv.get(KEYS.lock(hash))) return fallback(MSG_WRITING, true);
+  if (await kv.get(KEYS.cooldown(hash))) return fallback(MSG_FAILED);
 
   // 3. Daily cap, counted before each call.
   const day = now().toISOString().slice(0, 10);
   const used = Number(await kv.get(KEYS.calls(day))) || 0;
   if (used >= dailyCap) {
     log('cap_reached', { day, used, dailyCap });
-    return fallback('The daily limit for new outlooks has been reached. Showing the last one available.');
+    return fallback(MSG_CAP);
   }
 
-  // 4. Take the "generating" marker. KV is eventually consistent, so re-read it and only proceed
-  //    if our token is the one stored (last writer wins within a location).
+  // 4. Take the "generating" marker, then re-read it. KV writes are not immediately visible and
+  //    missing keys can be cached, so a null re-read means "not visible yet" and we continue.
+  //    Back off only if a different, non-null token is stored (another request won the race).
   const token = `${now().getTime()}-${Math.random().toString(36).slice(2)}`;
-  await kv.put(KEYS.lock(hash), token, { expirationTtl: LOCK_TTL_SECONDS });
-  if ((await kv.get(KEYS.lock(hash))) !== token) return fallback('A new outlook is being written. Check back shortly.');
-
-  await kv.put(KEYS.calls(day), String(used + 1), { expirationTtl: COUNTER_TTL_SECONDS });
-
-  try {
-    const ids = input.data_points.map((p) => p.id);
-    const { output, usage } = await generate(input, outlookSchema(ids));
-    const problems = validateOutlook(output, input);
-    if (problems.length) {
-      log('invalid_output', { problems: problems.slice(0, 10), output: JSON.stringify(output).slice(0, 3000), usage });
-      throw new Error('invalid_output');
-    }
-    const record = {
-      outlook: normaliseOutlook(output),
-      generated_at: now().toISOString(),
-      model: MODEL,
-      model_label: MODEL_LABEL,
-      prompt_version: PROMPT_VERSION,
-      data_as_of: input.data_as_of,
-      input_hash: hash,
-      input,
-      usage: usage ?? null,
-    };
-    const json = JSON.stringify(record);
-    await kv.put(KEYS.record(hash), json);
-    await kv.put(KEYS.lastGood, json);
-    log('generated', { hash, usage });
-    return toResponse('ok', record, input);
-  } catch (err) {
-    log('generation_failed', { kind: err?.name ?? 'Error', reason: String(err?.message ?? '').slice(0, 80) });
-    await kv.put(KEYS.cooldown(hash), '1', { expirationTtl: Math.max(60, cooldownSeconds) });
-    return fallback('A new outlook could not be written. Showing the last one available.');
-  } finally {
-    await kv.delete(KEYS.lock(hash));
+  if (!(await safe('lock_put', () => kv.put(KEYS.lock(hash), token, { expirationTtl: LOCK_TTL_SECONDS })))) {
+    return fallback(MSG_WRITING, true);
   }
+  const seen = await kv.get(KEYS.lock(hash));
+  if (seen !== null && seen !== undefined && seen !== token) return fallback(MSG_WRITING, true);
+
+  // Count the call before making it. If the count cannot be written, do not call (protects the budget).
+  if (!(await safe('counter_put', () => kv.put(KEYS.calls(day), String(used + 1), { expirationTtl: COUNTER_TTL_SECONDS })))) {
+    await safe('lock_delete', () => kv.delete(KEYS.lock(hash)));
+    return fallback(MSG_FAILED);
+  }
+
+  const work = (async () => {
+    try {
+      const { output, usage } = await generate(input, outlookSchema(input));
+      const problems = validateOutlook(output, input);
+      if (problems.length) {
+        log('invalid_output', { problems: problems.slice(0, 10), output: JSON.stringify(output).slice(0, 3000), usage });
+        throw new Error('invalid_output');
+      }
+      const record = {
+        outlook: normaliseOutlook(output),
+        generated_at: now().toISOString(),
+        model: MODEL,
+        model_label: MODEL_LABEL,
+        prompt_version: PROMPT_VERSION,
+        data_as_of: input.data_as_of,
+        input_hash: hash,
+        input,
+        usage: usage ?? null,
+      };
+      const json = JSON.stringify(record);
+      // If storing fails, still return the outlook we just paid for.
+      await safe('record_put', () => kv.put(KEYS.record(hash), json));
+      await safe('last_good_put', () => kv.put(KEYS.lastGood, json));
+      log('generated', { hash, usage });
+      return toResponse('ok', record, input);
+    } catch (err) {
+      log('generation_failed', { kind: err?.name ?? 'Error', reason: String(err?.message ?? '').slice(0, 80) });
+      await safe('cooldown_put', () => kv.put(KEYS.cooldown(hash), '1', { expirationTtl: Math.max(60, cooldownSeconds) }));
+      return fallback(MSG_FAILED);
+    } finally {
+      await safe('lock_delete', () => kv.delete(KEYS.lock(hash)));
+    }
+  })();
+
+  // Let generation finish and be stored even if the visitor disconnects.
+  if (typeof waitUntil === 'function') waitUntil(work);
+  return work;
 }

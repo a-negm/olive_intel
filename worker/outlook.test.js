@@ -150,6 +150,115 @@ test('simultaneous requests: only one Claude call', async () => {
   assert.equal(kv.store.get(KEYS.calls(DAY)), '1');
 });
 
+// KV that hides its own writes for a while (eventual consistency + cached missing keys):
+// get() returns null for a key for the next `staleReads` reads after each put.
+function staleNullKV(staleReads = 3) {
+  const kv = memoryKV();
+  const hidden = new Map();
+  const baseGet = kv.get.bind(kv);
+  const basePut = kv.put.bind(kv);
+  kv.put = async (k, v, o) => { await basePut(k, v, o); hidden.set(k, staleReads); };
+  kv.get = async (k) => {
+    const left = hidden.get(k) ?? 0;
+    if (left > 0) { hidden.set(k, left - 1); await null; return null; }
+    return baseGet(k);
+  };
+  return kv;
+}
+
+test('stale null after lock write: still generates exactly once', async () => {
+  const kv = staleNullKV(3);
+  const calls = { n: 0 };
+  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  assert.equal(res.status, 'ok');
+  assert.equal(calls.n, 1);
+});
+
+test('another request holds the lock (different non-null token): back off, generating flag set', async () => {
+  const kv = memoryKV();
+  const hash = await inputHash(buildOutlookInput());
+  const basePut = kv.put.bind(kv);
+  // Simulate a competing writer overwriting our token right after we write it.
+  kv.put = async (k, v, o) => { await basePut(k, k === KEYS.lock(hash) ? 'other-token' : v, o); };
+  const calls = { n: 0 };
+  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  assert.equal(calls.n, 0);
+  assert.equal(res.status, 'unavailable');
+  assert.equal(res.generating, true);
+});
+
+test('lock delete and cooldown write failures (KV 1 write/s) do not throw', async () => {
+  const kv = memoryKV();
+  const basePut = kv.put.bind(kv);
+  kv.delete = async () => { throw new Error('KV PUT failed: 429 Too Many Requests'); };
+  kv.put = async (k, v, o) => {
+    if (k.startsWith('outlook:cooldown:')) throw new Error('KV PUT failed: 429 Too Many Requests');
+    return basePut(k, v, o);
+  };
+  const events = [];
+  const failing = async () => { const e = new Error('api_500'); e.name = 'GenerationError'; throw e; };
+  const res = await getOutlook({ kv, generate: failing, now: () => NOW, log: (e) => events.push(e) });
+  assert.equal(res.status, 'unavailable');
+  assert.ok(events.includes('kv_write_failed'));
+  assert.ok(events.includes('generation_failed'));
+});
+
+test('storing the outlook fails: the generated outlook is still returned', async () => {
+  const kv = memoryKV();
+  const basePut = kv.put.bind(kv);
+  kv.put = async (k, v, o) => {
+    if (k.startsWith('outlook:record:') || k === KEYS.lastGood) throw new Error('KV PUT failed');
+    return basePut(k, v, o);
+  };
+  const calls = { n: 0 };
+  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  assert.equal(res.status, 'ok');
+  assert.equal(res.outlook.direction, 'BEARISH');
+  assert.equal(calls.n, 1);
+});
+
+test('generation is handed to waitUntil', async () => {
+  const kv = memoryKV();
+  const handed = [];
+  const calls = { n: 0 };
+  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW, waitUntil: (p) => handed.push(p) });
+  assert.equal(handed.length, 1);
+  assert.equal((await handed[0]).status, 'ok');
+  assert.equal(res.status, 'ok');
+});
+
+test('validator: relative time words and price data as drivers are rejected', () => {
+  const input = buildOutlookInput();
+  const o = goodOutput();
+  o.summary = 'Jaén prices fell last week and are currently weak.';
+  const errs = validateOutlook(o, input);
+  assert.ok(errs.some((e) => e.includes('"last week"')), errs.join('; '));
+  const o2 = goodOutput();
+  o2.key_drivers = [{ text: 'The Jaén price fell in the week to 6 Dec 2026.', evidence: ['jaen_evoo_week_change'] }];
+  assert.ok(validateOutlook(o2, input).some((e) => e.includes('is not a cause')));
+  // "known" and "nowhere" are not the word "now"
+  const o3 = goodOutput();
+  o3.summary = 'Supply is well known to be higher in 2026/27, and nowhere is that clearer than Spain.';
+  assert.deepEqual(validateOutlook(o3, input).filter((e) => e.startsWith('relative')), []);
+});
+
+test('normalise: doubled signs after direction words are removed, meaning unchanged', async () => {
+  const { normaliseOutlook } = await import('./outlook.js');
+  const o = goodOutput();
+  o.key_risks[0].text = 'Tunisia output is down −32.6% and Spain is up +23.8%.';
+  assert.equal(normaliseOutlook(o).key_risks[0].text, 'Tunisia output is down 32.6% and Spain is up 23.8%.');
+});
+
+test('schema: driver evidence can only cite cause data points', async () => {
+  const { outlookSchema } = await import('./outlook.js');
+  const input = buildOutlookInput();
+  const s = outlookSchema(input);
+  const driverIds = s.properties.key_drivers.items.properties.evidence.items.enum;
+  assert.ok(!driverIds.some((id) => id.startsWith('imf_') || id.startsWith('jaen_')));
+  assert.ok(driverIds.includes('spain_production_change'));
+  assert.ok(s.properties.key_risks.items.properties.evidence.items.enum.includes('imf_price_yoy_change'));
+});
+
 test('no KV binding: unavailable, no call', async () => {
   const calls = { n: 0 };
   const res = await getOutlook({ kv: undefined, generate: okGenerate(calls), now: () => NOW });

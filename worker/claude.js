@@ -7,7 +7,8 @@ import { MODEL, SYSTEM_PROMPT } from './outlook.js';
 // Thinking counts towards max_tokens on Claude Haiku 5.5 (adaptive thinking is on by default),
 // so leave room for it plus the JSON (~600 tokens) at low effort.
 const MAX_TOKENS = 4000;
-const TIMEOUT_MS = 30_000;
+// ctx.waitUntil allows about 30 s after the response, so stay under it.
+const TIMEOUT_MS = 25_000;
 
 export class GenerationError extends Error {
   constructor(kind) {

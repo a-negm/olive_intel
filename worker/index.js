@@ -50,9 +50,10 @@ function intVar(value, fallback) {
 //   { version, status: 'ok' | 'stale' | 'unavailable', outlook, generated_at, model, model_label,
 //     data_as_of, message }
 // Reads from KV; generates at most once per (market data, prompt version, model) hash.
-async function handleOutlook(request, env) {
+async function handleOutlook(request, env, ctx) {
   const body = await getOutlook({
     kv: env.OLIVE_INTEL_KV,
+    waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined,
     generate: env.ANTHROPIC_API_KEY
       ? makeGenerate(env.ANTHROPIC_API_KEY)
       : async () => { throw new Error('not_configured'); },
@@ -68,7 +69,7 @@ const ROUTES = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (isForeignOrigin(request, url)) {
@@ -88,7 +89,7 @@ export default {
     }
 
     try {
-      return await handler(request, env);
+      return await handler(request, env, ctx);
     } catch (err) {
       console.error('[worker] unhandled error', url.pathname, err);
       return json({ error: 'Something went wrong' }, 500);
