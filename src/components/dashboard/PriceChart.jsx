@@ -1,70 +1,57 @@
-// FRED monthly price history line chart (2018–present) with annotated vertical markers for key events
+// IMF benchmark olive oil price, monthly, Jan 2018 to latest (FRED POLVOILUSDM).
+// Markers are computed from sourced data: Spain's harvest (IOC balances) and the series peak.
 
+import { useSyncExternalStore } from 'react';
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
   CartesianGrid, Tooltip, ReferenceLine, Label,
 } from 'recharts';
+import { IMF_PRICE, production, formatMonth, formatDay, PRODUCTION } from '@/data/market';
 
-const PRICE_DATA = [
-  { month: 'Jan 18', price: 2820 }, { month: 'Feb 18', price: 2790 },
-  { month: 'Mar 18', price: 2760 }, { month: 'Apr 18', price: 2740 },
-  { month: 'May 18', price: 2780 }, { month: 'Jun 18', price: 2810 },
-  { month: 'Jul 18', price: 2830 }, { month: 'Aug 18', price: 2860 },
-  { month: 'Sep 18', price: 2870 }, { month: 'Oct 18', price: 2850 },
-  { month: 'Nov 18', price: 2820 }, { month: 'Dec 18', price: 2790 },
-  { month: 'Jan 19', price: 2760 }, { month: 'Feb 19', price: 2730 },
-  { month: 'Mar 19', price: 2710 }, { month: 'Apr 19', price: 2740 },
-  { month: 'May 19', price: 2760 }, { month: 'Jun 19', price: 2750 },
-  { month: 'Jul 19', price: 2720 }, { month: 'Aug 19', price: 2700 },
-  { month: 'Sep 19', price: 2710 }, { month: 'Oct 19', price: 2730 },
-  { month: 'Nov 19', price: 2750 }, { month: 'Dec 19', price: 2760 },
-  { month: 'Jan 20', price: 2740 }, { month: 'Feb 20', price: 2700 },
-  { month: 'Mar 20', price: 2600 }, { month: 'Apr 20', price: 2520 },
-  { month: 'May 20', price: 2480 }, { month: 'Jun 20', price: 2500 },
-  { month: 'Jul 20', price: 2530 }, { month: 'Aug 20', price: 2560 },
-  { month: 'Sep 20', price: 2590 }, { month: 'Oct 20', price: 2610 },
-  { month: 'Nov 20', price: 2620 }, { month: 'Dec 20', price: 2590 },
-  { month: 'Jan 21', price: 2500 }, { month: 'Feb 21', price: 2450 },
-  { month: 'Mar 21', price: 2420 }, { month: 'Apr 21', price: 2400 },
-  { month: 'May 21', price: 2430 }, { month: 'Jun 21', price: 2480 },
-  { month: 'Jul 21', price: 2530 }, { month: 'Aug 21', price: 2590 },
-  { month: 'Sep 21', price: 2650 }, { month: 'Oct 21', price: 2720 },
-  { month: 'Nov 21', price: 2810 }, { month: 'Dec 21', price: 2920 },
-  { month: 'Jan 22', price: 3080 }, { month: 'Feb 22', price: 3290 },
-  { month: 'Mar 22', price: 3510 }, { month: 'Apr 22', price: 3740 },
-  { month: 'May 22', price: 3960 }, { month: 'Jun 22', price: 4210 },
-  { month: 'Jul 22', price: 4480 }, { month: 'Aug 22', price: 4750 },
-  { month: 'Sep 22', price: 5020 }, { month: 'Oct 22', price: 5310 },
-  { month: 'Nov 22', price: 5640 }, { month: 'Dec 22', price: 5980 },
-  { month: 'Jan 23', price: 6350 }, { month: 'Feb 23', price: 6780 },
-  { month: 'Mar 23', price: 7120 }, { month: 'Apr 23', price: 7480 },
-  { month: 'May 23', price: 7750 }, { month: 'Jun 23', price: 7980 },
-  { month: 'Jul 23', price: 8190 }, { month: 'Aug 23', price: 8420 },
-  { month: 'Sep 23', price: 8610 }, { month: 'Oct 23', price: 8740 },
-  { month: 'Nov 23', price: 8820 }, { month: 'Dec 23', price: 8870 },
-  { month: 'Jan 24', price: 8900 }, { month: 'Feb 24', price: 8760 },
-  { month: 'Mar 24', price: 8510 }, { month: 'Apr 24', price: 8180 },
-  { month: 'May 24', price: 7820 }, { month: 'Jun 24', price: 7350 },
-  { month: 'Jul 24', price: 6890 }, { month: 'Aug 24', price: 6480 },
-  { month: 'Sep 24', price: 6190 }, { month: 'Oct 24', price: 6050 },
-  { month: 'Nov 24', price: 5970 }, { month: 'Dec 24', price: 5920 },
-  { month: 'Jan 25', price: 5900 }, { month: 'Feb 25', price: 5880 },
-  { month: 'Mar 25', price: 5870 }, { month: 'Apr 25', price: 5930 },
+const DATA = IMF_PRICE.series.map(([month, price]) => ({ month, price }));
+const FIRST = DATA[0].month;
+const LAST = DATA[DATA.length - 1].month;
+
+const peak = DATA.reduce((a, b) => (b.price > a.price ? b : a));
+const kt = (v) => Math.round(v).toLocaleString('en-US');
+
+// Spain's crop year starts in October, so harvest markers sit on October of the first year.
+const MARKERS = [
+  { month: '2022-10', label: `Spain 22/23: ${kt(production('spain', '2022/23'))} kt` },
+  { month: peak.month, label: `Peak: $${kt(peak.price)}` },
+  { month: '2024-10', label: `Spain 24/25: ${kt(production('spain', '2024/25'))} kt` },
 ];
 
-const EVENTS = [
-  { month: 'Jan 22', label: 'Drought begins',   labelPosition: 'insideTopLeft'  },
-  { month: 'Jan 24', label: '2024 peak',         labelPosition: 'insideTopRight' },
-  { month: 'Jun 24', label: 'Harvest recovery',  labelPosition: 'insideTopLeft'  },
-];
+// Wide screens: labels sit to the right of each marker, staggered in the lower part of the
+// plot, which is empty from 2022 onward because prices stay above $4k there.
+function StaggeredLabel({ viewBox, value, row }) {
+  if (!viewBox) return null;
+  const y = viewBox.y + viewBox.height - 10 - row * 14;
+  return (
+    <text x={viewBox.x + 5} y={y} fill="#a1a1aa" fontSize={10} fontFamily="monospace">{value}</text>
+  );
+}
+
+const Y_MAX = Math.ceil(peak.price / 2000) * 2000; // 12,000 for the current series
+
+// Below Tailwind's sm breakpoint, full marker labels overlap; show numbers plus a legend instead.
+const SMALL_QUERY = '(max-width: 639px)';
+function subscribe(cb) {
+  const mql = window.matchMedia(SMALL_QUERY);
+  mql.addEventListener('change', cb);
+  return () => mql.removeEventListener('change', cb);
+}
+function useIsSmallScreen() {
+  return useSyncExternalStore(subscribe, () => window.matchMedia(SMALL_QUERY).matches, () => false);
+}
 
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 shadow-xl">
-      <p className="text-zinc-400 text-[11px] font-mono mb-1">{label}</p>
+      <p className="text-zinc-400 text-[11px] font-mono mb-1">{formatMonth(label)}</p>
       <p className="text-amber-400 text-sm font-semibold">
-        ${payload[0].value.toLocaleString()}
+        ${Math.round(payload[0].value).toLocaleString('en-US')}
         <span className="text-zinc-500 font-normal">/t</span>
       </p>
     </div>
@@ -72,42 +59,72 @@ function ChartTooltip({ active, payload, label }) {
 }
 
 export default function PriceChart() {
+  const small = useIsSmallScreen();
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex flex-col gap-3">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-100">Global Price History</h2>
-          <p className="text-[11px] text-zinc-500 mt-0.5">USD / metric ton · FRED POLVOILUSDM · Jan 2018 – Apr 2025</p>
+          <h2 className="text-sm font-semibold text-zinc-100">{IMF_PRICE.label}</h2>
+          <p className="text-[11px] text-zinc-500 mt-0.5">
+            Extra virgin, ex-tanker U.K. · USD per tonne · {formatMonth(FIRST)} to {formatMonth(LAST)}
+          </p>
         </div>
         <span className="text-[10px] font-mono text-zinc-600 uppercase tracking-wide">Monthly</span>
       </div>
 
       <ResponsiveContainer width="100%" height={280}>
-        <LineChart data={PRICE_DATA} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
+        <LineChart data={DATA} margin={{ top: 16, right: 16, bottom: 0, left: 8 }}>
           <CartesianGrid vertical={false} stroke="#27272a" strokeDasharray="3 3" />
           <XAxis
             dataKey="month"
-            tickFormatter={(t) => t.startsWith('Jan') ? t.replace('Jan ', "'") : ''}
+            ticks={DATA.filter((d) => d.month.endsWith('-01')).map((d) => d.month)}
+            tickFormatter={(m) => `'${m.slice(2, 4)}`}
             tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'monospace' }}
             axisLine={{ stroke: '#3f3f46' }}
             tickLine={false}
-            interval={11}
           />
           <YAxis
-            tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`}
+            tickFormatter={(v) => `$${v / 1000}k`}
             tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'monospace' }}
-            axisLine={false} tickLine={false} width={36} domain={[2000, 9500]}
+            axisLine={false} tickLine={false} width={40}
+            domain={[0, Y_MAX]} ticks={Array.from({ length: Y_MAX / 2000 + 1 }, (_, i) => i * 2000)}
           />
           <Tooltip content={<ChartTooltip />} cursor={{ stroke: '#52525b', strokeWidth: 1 }} />
-          {EVENTS.map((ev) => (
-            <ReferenceLine key={ev.month} x={ev.month} stroke="#52525b" strokeDasharray="4 3" strokeWidth={1}>
-              <Label value={ev.label} position={ev.labelPosition} fill="#71717a" fontSize={10} fontFamily="monospace" offset={6} />
+          {MARKERS.map((m, i) => (
+            <ReferenceLine key={m.month} x={m.month} stroke="#52525b" strokeDasharray="4 3" strokeWidth={1}>
+              {small ? (
+                <Label value={String(i + 1)} position="top" fill="#a1a1aa" fontSize={10} fontFamily="monospace" offset={4} />
+              ) : (
+                <Label content={<StaggeredLabel row={MARKERS.length - 1 - i} />} value={m.label} />
+              )}
             </ReferenceLine>
           ))}
           <Line type="monotone" dataKey="price" stroke="#f59e0b" strokeWidth={2} dot={false}
             activeDot={{ r: 3, fill: '#f59e0b', stroke: '#18181b', strokeWidth: 2 }} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
+
+      <div className="flex flex-col gap-1 text-[10px] text-zinc-500 leading-snug">
+        {small && (
+          <ol className="flex flex-col gap-0.5 font-mono text-zinc-400">
+            {MARKERS.map((m, i) => (
+              <li key={m.month}>{i + 1}. {formatMonth(m.month)}: {m.label}</li>
+            ))}
+          </ol>
+        )}
+        <p>
+          Nov and Dec 2020 (about $1,390 and $1,313/t) are shown as published by the IMF and look out of line with neighbouring months.
+          Markers show Spain&apos;s harvest from IOC balances (crop year starts in October).
+        </p>
+        <p className="flex flex-wrap gap-x-3">
+          <a href={IMF_PRICE.source.url} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300 underline decoration-zinc-700 underline-offset-2">
+            Source: IMF via FRED (POLVOILUSDM), updated {formatDay(IMF_PRICE.source.asOf)}
+          </a>
+          <a href={PRODUCTION.source.url} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300 underline decoration-zinc-700 underline-offset-2">
+            Markers: International Olive Council
+          </a>
+        </p>
+      </div>
     </div>
   );
 }

@@ -4,13 +4,15 @@
 
 🔗 [Live demo](https://olive-intel.ahmednegm86.workers.dev)
 
+> **Status (December 2026):** the price, production and signal figures on the page are dated snapshots from primary sources (IMF via FRED, European Commission, International Olive Council, Spanish Ministry of Agriculture), each with a source link. They are not live feeds. The Claude market outlook and the grove calculator are paused while they are rebuilt on this data.
+
 ---
 
 ## The problem
 
 In late 2025 I paused an olive oil business I was building. The season I paused into was a paradox: the Kalamata region had a decent local harvest, but opening prices dropped from €10.20 to €7.85/kg as supply recovered across the Mediterranean. Good yield, collapsing prices.
 
-Without visibility into what was driving that — Spain's +42% harvest recovery, demand destruction from two years of record highs, global inventory pressure — the decision to push forward or wait was essentially a guess.
+Without visibility into what was driving that — Spain's harvest recovery, demand destruction from two years of record highs, global inventory pressure — the decision to push forward or wait was essentially a guess.
 
 The signals were all in public data. Nobody had synthesised them into something readable.
 
@@ -22,22 +24,22 @@ This tool is built so that guess becomes a decision.
 
 ### Market Intelligence Dashboard
 
-A real-time dashboard for olive oil market watchers — buyers, importers, traders, and producers tracking where prices are heading.
+A dashboard for olive oil market watchers: buyers, importers, traders and producers tracking where prices are heading. Figures are dated snapshots, not live feeds.
 
-- **Market Signals ticker** — scrolling feed of macro events (energy prices, harvest forecasts, geopolitical signals, trade policy) with AI-generated impact tags (BEARISH PRICE / BULLISH PRICE / BEARISH MARGIN / WATCH / NEUTRAL)
-- **KPI strip** — global price, Jaén spot benchmark, world production, Spain harvest signal, and a directional outlook card
-- **Price history chart** — global olive oil price from 2018 to present, annotated with key events (2022 drought, 2024 peak, harvest recovery)
-- **Production by region** — current vs prior crop year across Spain, Italy, Greece, Tunisia, Turkey, Morocco
-- **Claude Market Outlook** — AI-generated directional reasoning: key drivers, key risks, plain-language summary with sources
+- **Market Signals ticker**: dated market events, each with a source link and a hand-written editorial impact tag (BEARISH PRICE / BULLISH PRICE / BEARISH MARGIN / WATCH / NEUTRAL)
+- **KPI strip**: IMF benchmark price, Jaén extra virgin bulk price at origin, world production and Spain production
+- **Price history chart**: IMF benchmark olive oil price (extra virgin, ex-tanker U.K.), monthly from January 2018, with markers for Spain's 2022/23 and 2024/25 harvests and the January 2024 peak
+- **Production by country**: 2026/27 forecast vs 2025/26 estimate for Spain, Italy, Greece, Portugal, Tunisia, Türkiye and Morocco
+- **Claude Market Outlook**: a directional call written by Claude from the dashboard's data, with key drivers, key risks and a plain-language summary. Paused (see Status).
 
 ### Grove Calculator
 
-A yield and revenue estimator for olive grove operators. Enter your grove's specifics and get a season estimate grounded in current market conditions.
+A yield and revenue estimator for olive grove operators. Paused while the calculation is rebuilt (see Status).
 
 - Location and olive variety selector (Koroneiki, Picual, Frantoio, Arbequina, Leccino, Coratina, Manzanilla)
 - Tree count and age range
 - Output allocation sliders (Premium EVOO / Bulk / Table olives) — auto-rebalance to 100%
-- AI-generated yield range, revenue estimate, harvest timing recommendation, and input cost flags drawn from live market signals
+- Yield range, revenue estimate and harvest timing
 
 ---
 
@@ -70,18 +72,18 @@ The Cloudflare Worker sits between the React app and the Anthropic API — keepi
 
 ## Data sources
 
-| Signal | Source | Series |
-|--------|--------|--------|
-| Global olive oil price | FRED / IMF | `POLVOILUSDM` |
-| Jaén weekly spot price | International Olive Council | Weekly reports |
-| World production forecasts | International Olive Council | Monthly PDFs |
-| EU consumer price index | Eurostat HICP | Olive oil index |
-| Brent crude | FRED / EIA | `DCOILBRENTEU` |
-| Natural gas | FRED / EIA | `DHHNGSP` |
-| Fertilizer index | World Bank Pink Sheet | Urea / DAP |
-| Weather / drought | Open-Meteo | Free API — v2 (not yet integrated) |
+Shown on the page now:
 
-KPI and chart data in v1 is hardcoded from verified sources (FRED, IOC) as of April 2026. Weather data is not yet integrated — the grove calculator uses Claude's training knowledge about regional climate conditions rather than live API calls. Live FRED price data and Open-Meteo weather integration are both planned for v2.
+| Figure | Source | Detail | As of |
+|--------|--------|--------|-------|
+| IMF benchmark olive oil price | [IMF Primary Commodity Prices via FRED](https://fred.stlouisfed.org/series/POLVOILUSDM) | `POLVOILUSDM`, extra virgin <1% free fatty acid, ex-tanker U.K., USD/t, monthly | FRED update of 1 Dec 2026 (latest month Oct 2026) |
+| Jaén extra virgin and lampante | [European Commission, DG AGRI](https://agriculture.ec.europa.eu/data-and-analysis/markets/price-data/price-monitoring-sector/olive-oil_en) | Weekly bulk prices at origin, EUR per 100 kg | Week of 30 Nov to 6 Dec 2026 |
+| Production by country and world | [International Olive Council balances](https://www.internationaloliveoil.org/wp-content/uploads/2026/12/Balances-FINAL-SWG.xlsx) | Thousand tonnes; 2026/27 forecast, 2025/26 estimate | Workbook of 25 Nov 2026 |
+| Market signals | IOC, European Commission, Spanish Ministry of Agriculture | Each event links to its source | Dated per event |
+
+All figures live in [`src/data/market.js`](src/data/market.js) with unit, period, status, source URL and as-of date; percentage changes are computed in code. They are snapshots, not live feeds. Published 2026/27 world growth rates differ by source (documented in the data module), so the dashboard shows the level without a percentage.
+
+Planned, not yet integrated: live FRED price updates, Brent crude (`DCOILBRENTEU`), natural gas (`DHHNGSP`), the World Bank fertilizer index, Eurostat HICP and Open-Meteo weather.
 
 ---
 
@@ -128,12 +130,12 @@ npm run build && npx wrangler deploy --dry-run
 ## Roadmap
 
 **v1 (current)**
-- Market intelligence dashboard with live Claude reasoning
-- Grove calculator with yield and revenue estimation
-- Hardcoded price/production data from verified sources
+- Market intelligence dashboard with a Claude-written outlook (paused)
+- Grove calculator with yield and revenue estimation (paused)
+- Hardcoded price and production data (being re-verified)
 
 **v2 (planned)**
-- Live FRED API integration for real-time price data
+- Live FRED API integration for monthly price data
 - Harvest stress map — Mediterranean region, colour-coded by drought/supply conditions
 - 3D olive tree in the grove calculator — stylized game-prop aesthetic, responds to season and yield state
 - Open-Meteo weather integration for location-specific grove conditions
@@ -145,7 +147,7 @@ npm run build && npx wrangler deploy --dry-run
 
 Built in one day as an AI-native portfolio project — to demonstrate what product thinking looks like when Claude is the reasoning layer, not just an autocomplete.
 
-The problem is real. The data is real. The tool is live.
+The problem is real and the tool is live. The data behind it is being re-verified.
 
 ---
 

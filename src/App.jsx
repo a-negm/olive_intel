@@ -29,13 +29,6 @@ export default function App() {
         </a>
       </div>
 
-      {/* Re-verification notice (remove once the sourced market data module lands) */}
-      <div role="status" className="w-full bg-zinc-900/60 border-b border-zinc-800 px-6 py-2">
-        <span className="text-zinc-400 text-xs font-mono">
-          Note: market figures on this page are being re-verified against their sources. Until then, treat prices, production figures and signals as unverified.
-        </span>
-      </div>
-
       {/* Row 2 — Claude outlook panel */}
       <div className="px-3 md:px-6 mt-4">
         <OutlookPanel />
