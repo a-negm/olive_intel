@@ -93,35 +93,31 @@ Each KPI card has a sparkline. The Outlook card is visually distinct (amber colo
 
 ---
 
-### SECTION 2: Grove Calculator (Spiros persona)
+### SECTION 2: Grove Calculator (grower persona)
 
-Separated from dashboard by a visual divider.
+Separated from dashboard by a visual divider. Plain arithmetic in the browser: no Claude call, no API endpoint,
+no table olives. Assumptions live in `src/data/grove.js`, each with a source URL and as-of date; the form logic
+is in `src/components/grove/groveForm.js`. Both are covered by tests.
 
-**User inputs:**
-- Location (dropdown of major olive regions: Kalamata, Crete, Andalusia, Tuscany, Catalonia, Tunisia, Morocco, other)
-- Olive variety (dropdown): Koroneiki, Picual, Frantoio, Arbequina, Leccino, Coratina, Manzanilla
-- Total number of trees
-- Tree age range (young 1–5yr / mature 6–20yr / old 20yr+)
-- Allocation split (sliders, must total 100%):
-  - Organic EVOO %
-  - Conventional EVOO %
-  - Early Harvest %
+**Inputs:**
+- Location: Jaén, Córdoba, Sevilla, Granada, Málaga, Bari, Messinia, Lakonia, Heraklion, Chania
+- Number of trees
+- Olives per tree, low and high (kg). No default. A "See measured examples" list (filterable by variety) offers
+  sourced trial figures with place, tree age, irrigation, trees measured and period; picking one fills both fields
+- Oil quality split: the visitor sets virgin and lampante; extra virgin is always the rest (starts at 100%)
+- Adjust assumptions (collapsed): mill yield low and high, and the extra virgin, virgin and lampante prices.
+  Changed values are marked and can be reset. For Bari, mill yield is required and sits in the main form
 
-**Output — Claude calculates and explains:**
-- Estimated yield range (litres) — broken down by allocation type
-- Harvest timing recommendation — given variety, location, current season
-- Revenue estimate — yield × current market price × product type premium
-- Input cost flag — if ticker shows fertilizer/energy spike, surface it here directly
-- One-paragraph narrative explanation of the reasoning
+**Output:**
+- Olives = trees x olives per tree; oil = olives x mill yield; gross value = oil x grade share x bulk price
+- Low inputs are paired together and high inputs together. Results are rounded to 2 significant figures
+- Labelled "Gross value of the oil at bulk prices, before harvest, milling and other costs"
 
-**Variety yield reference data (baked into Claude prompt):**
-- Koroneiki: ~22% oil content, small fruit, high polyphenol, early harvest potential
-- Picual: ~23% oil content, high yield, drought resistant
-- Frantoio: ~20% oil content, medium yield, frost sensitive
-- Arbequina: ~18% oil content, consistent yield, mild flavour
-- Leccino: ~19% oil content, cold hardy, moderate yield
-- Coratina: ~24% oil content, very high polyphenol
-- Manzanilla: ~17% oil content, dual purpose (table + oil)
+**Assumption sources:**
+- Prices: European Commission weekly bulk prices at origin. A grade a market does not report falls back to that
+  country's average, flagged. Never another country's price
+- Mill yield: Junta de Andalucía 2026/27 provincial forecasts; Greek trial oil % (small lab mill); visitor input for Bari
+- Fat content by variety is not used or shown: it is not the same as what a mill extracts
 
 ---
 
@@ -167,17 +163,16 @@ The 2025 price collapse was not a surprise in hindsight. Spain's +48% harvest re
 - Account for retailer inventory strategies that delay consumer price corrections
 - Replace agronomic expertise for grove-level decisions
 
-**Three Claude-powered features:**
+**Claude-powered features** (the grove calculator does not use Claude):
 
 1. **Ticker impact tags** — given a market event, Claude returns: impact type, affected variable, one-line explanation, confidence level
 2. **Outlook panel** — given: current price, production data, harvest forecasts, recent ticker events → Claude returns: directional call (bullish / bearish / neutral), confidence level, key drivers, key risks, plain-language summary, sources cited
-3. **Grove calculator narrative** — given: user's grove inputs + variety data + current market conditions → Claude returns: yield estimate range, harvest timing recommendation, revenue range, input cost flags
 
 **Model:** Claude Haiku 4.5 (`claude-haiku-4-5-20251001`)
 **Avg tokens per call:** ~800 input / ~400 output
 **Est. cost per call:** ~$0.003
 
-**Prompt caching:** Use for system prompts (variety data, market context) — cuts cost ~90% on repeated calls.
+**Prompt caching:** Use for system prompts (market context); cuts cost ~90% on repeated calls.
 
 ---
 
@@ -212,8 +207,9 @@ olive-intel/
 │   │   │   └── OutlookPanel.jsx
 │   │   ├── grove/
 │   │   │   ├── GroveCalculator.jsx
-│   │   │   ├── GroveInputs.jsx
-│   │   │   └── GroveOutput.jsx
+│   │   │   ├── GroveForm.jsx
+│   │   │   ├── GroveResults.jsx
+│   │   │   └── groveForm.js      ← form state, tested
 │   │   └── ui/
 │   │       └── (shadcn components live here)
 │   ├── hooks/
@@ -223,7 +219,8 @@ olive-intel/
 │   │   ├── fredApi.js
 │   │   └── claudeProxy.js
 │   ├── data/
-│   │   └── varietyData.js
+│   │   ├── market.js
+│   │   └── grove.js          ← calculator assumptions, sourced
 │   ├── App.jsx
 │   └── main.jsx
 ├── worker/
