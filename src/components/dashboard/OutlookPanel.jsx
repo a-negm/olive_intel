@@ -126,18 +126,32 @@ function OutlookContent({ data }) {
 
 // ─── Panel ────────────────────────────────────────────────────────────────────
 
+// When the API says an outlook is being written, check again a few times.
+const RECHECK_DELAY_MS = 8000;
+const MAX_RECHECKS = 3;
+
 export default function OutlookPanel() {
   const [state, setState] = useState({ phase: 'loading', data: null });
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/outlook', { headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? res.json() : null))
-      .catch(() => null)
-      .then((data) => {
-        if (!cancelled) setState({ phase: 'done', data });
-      });
-    return () => { cancelled = true; };
+    let timer = null;
+
+    const load = (attempt) => {
+      fetch('/api/outlook', { headers: { Accept: 'application/json' } })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null)
+        .then((data) => {
+          if (cancelled) return;
+          setState({ phase: 'done', data });
+          if (data?.generating && attempt < MAX_RECHECKS) {
+            timer = setTimeout(() => load(attempt + 1), RECHECK_DELAY_MS);
+          }
+        });
+    };
+
+    load(0);
+    return () => { cancelled = true; if (timer) clearTimeout(timer); };
   }, []);
 
   const { phase, data } = state;
