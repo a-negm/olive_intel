@@ -127,6 +127,32 @@ npm run build && npx wrangler deploy --dry-run
 
 ---
 
+## Publishing a reviewed outlook
+
+In production `OUTLOOK_AUTO_GENERATE` is `"false"` (`wrangler.jsonc`), so a visit never calls Claude. The Worker serves the record that matches the current market data, prompt version and model; if there is none, it shows the last good outlook marked as stale with its date and a note that newer data is awaiting review. The cache key is a hash of the market data input, `PROMPT_VERSION` and `MODEL`, so a reviewed record uploaded under that key is served as is.
+
+1. **Generate locally.** Put `ANTHROPIC_API_KEY=...` and `OUTLOOK_AUTO_GENERATE=true` in `.dev.vars`, run `npm run dev` and open `http://localhost:5173/api/outlook` once. The record is stored in the local KV simulation, and the Worker log shows its `hash` and token usage.
+2. **Review the text.** Read the direction, summary, drivers, risks and their evidence. If it is not acceptable, change the prompt, bump `PROMPT_VERSION` and generate again.
+3. **Check the hash production will compute.** It must match the hash in the Worker log:
+   ```bash
+   node -e 'import("./worker/outlook.js").then(async m => console.log(await m.inputHash(m.buildOutlookInput())))'
+   ```
+4. **Export the record from local KV:**
+   ```bash
+   H=<hash>
+   npx wrangler kv key get --local --binding OLIVE_INTEL_KV "outlook:record:$H" > record.json
+   ```
+5. **Upload it to production** under the record key and as the last good outlook:
+   ```bash
+   npx wrangler kv key put --remote --binding OLIVE_INTEL_KV "outlook:record:$H" --path record.json
+   npx wrangler kv key put --remote --binding OLIVE_INTEL_KV "outlook:last_good" --path record.json
+   ```
+6. **Read both keys back** from production and compare them with `record.json` byte for byte, then deploy the same commit. Delete `record.json` afterwards.
+
+Do not edit Claude's wording by hand and keep the "Written by Claude" label. If a text is edited, keep Claude's output in the record as `original_outlook`, set `"edited_by": "<name>"`, and run the edited text through `validateOutlook` before uploading; the panel then shows "Written by Claude Haiku 5.5, edited by <name>". The outlook published on 16 Dec 2026 is prompt v5 output edited by Ahmed.
+
+---
+
 ## Roadmap
 
 **v1 (current)**
