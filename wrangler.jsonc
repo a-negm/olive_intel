@@ -35,5 +35,11 @@
 			"binding": "OLIVE_INTEL_KV",
 			"id": "d57f69a4349040d6a5d8f5dbce491533"
 		}
-	]
+	],
+	// Outlook cost controls. The cap counts Claude calls per UTC day, checked before each call;
+	// the cooldown blocks new attempts for the same data after a failed one.
+	"vars": {
+		"OUTLOOK_DAILY_CAP": "20",
+		"OUTLOOK_FAILURE_COOLDOWN_SECONDS": "900"
+	}
 }

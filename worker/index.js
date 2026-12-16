@@ -8,7 +8,8 @@
 //   non-browser clients; the rate limiter and server-side caching handle those.
 // - Errors returned to the browser are generic; details go to Worker logs only.
 
-const OUTLOOK_RESPONSE_VERSION = 1;
+import { getOutlook } from './outlook.js';
+import { makeGenerate } from './claude.js';
 
 const SECURITY_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -39,20 +40,27 @@ async function isRateLimited(request, env) {
   return !success;
 }
 
+function intVar(value, fallback) {
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
 // GET /api/outlook
 // Response shape is versioned so fields can be added later without breaking clients:
-//   { version, status: 'ok' | 'stale' | 'unavailable', outlook, generated_at, model, data_as_of, message }
-// Until the sourced market data module lands, no outlook is generated.
-function handleOutlook() {
-  return json({
-    version: OUTLOOK_RESPONSE_VERSION,
-    status: 'unavailable',
-    outlook: null,
-    generated_at: null,
-    model: null,
-    data_as_of: null,
-    message: 'The market outlook is being rebuilt on the sourced data shown on this page.',
+//   { version, status: 'ok' | 'stale' | 'unavailable', outlook, generated_at, model, model_label,
+//     data_as_of, message }
+// Reads from KV; generates at most once per (market data, prompt version, model) hash.
+async function handleOutlook(request, env) {
+  const body = await getOutlook({
+    kv: env.OLIVE_INTEL_KV,
+    generate: env.ANTHROPIC_API_KEY
+      ? makeGenerate(env.ANTHROPIC_API_KEY)
+      : async () => { throw new Error('not_configured'); },
+    dailyCap: intVar(env.OUTLOOK_DAILY_CAP, 20),
+    cooldownSeconds: intVar(env.OUTLOOK_FAILURE_COOLDOWN_SECONDS, 900),
+    log: (event, details) => console.log(JSON.stringify({ at: 'outlook', event, ...details })),
   });
+  return json(body);
 }
 
 const ROUTES = {
