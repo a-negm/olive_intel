@@ -1,4 +1,4 @@
-// Five KPI cards: Global Price, Jaén Spot, World Production, Spain Harvest, Claude Outlook — each with a sparkline
+// Four KPI cards: Global Price, Jaén Spot, World Production, Spain Harvest (figures pending re-verification)
 
 import { LineChart, Line, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -54,24 +54,11 @@ const KPI_CARDS = [
   },
 ];
 
-const OUTLOOK = {
-  direction: 'BEARISH',
-  confidence: 'MEDIUM',
-  confidencePct: 55,
-  summary: 'Spain supply recovery driving sustained price pressure into H2 2026.',
-};
-
 // ─── Colour helpers ───────────────────────────────────────────────────────────
 
 const TREND_COLOUR = {
   up:   { text: 'text-green-400', stroke: '#4ade80' },
   down: { text: 'text-red-400',   stroke: '#f87171' },
-};
-
-const DIRECTION_STYLE = {
-  BEARISH: { text: 'text-red-400',   bg: 'bg-red-500/10',   border: 'border-red-500/20'   },
-  BULLISH: { text: 'text-green-400', bg: 'bg-green-500/10', border: 'border-green-500/20' },
-  NEUTRAL: { text: 'text-zinc-300',  bg: 'bg-zinc-700/30',  border: 'border-zinc-600/30'  },
 };
 
 // ─── Sparkline ────────────────────────────────────────────────────────────────
@@ -135,67 +122,15 @@ function KPICard({ card }) {
   );
 }
 
-// ─── Outlook card (5th card, no sparkline) ────────────────────────────────────
-
-function OutlookCard() {
-  const dir = DIRECTION_STYLE[OUTLOOK.direction] ?? DIRECTION_STYLE.NEUTRAL;
-
-  return (
-    <Card className="bg-zinc-900 border border-amber-500/30 ring-0 gap-0 py-0 rounded-xl overflow-hidden">
-      <CardHeader className="px-4 pt-4 pb-0">
-        <div className="flex items-center gap-1.5">
-          <span className="block w-1.5 h-1.5 rounded-full bg-amber-500" />
-          <span className="text-[11px] font-mono tracking-wide text-amber-500 uppercase">
-            Claude Outlook
-          </span>
-        </div>
-      </CardHeader>
-
-      <CardContent className="px-4 pt-3 pb-0 flex flex-col gap-3">
-        {/* Direction pill */}
-        <div className={`self-start px-3 py-1 rounded-md border text-sm font-mono font-semibold tracking-widest ${dir.text} ${dir.bg} ${dir.border}`}>
-          {OUTLOOK.direction}
-        </div>
-
-        {/* Confidence */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wide">
-              Confidence
-            </span>
-            <span className="text-[10px] font-mono text-amber-400">
-              {OUTLOOK.confidence} · {OUTLOOK.confidencePct}%
-            </span>
-          </div>
-          <div className="h-1 w-full rounded-full bg-zinc-800">
-            <div
-              className="h-1 rounded-full bg-amber-500"
-              style={{ width: `${OUTLOOK.confidencePct}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Summary */}
-        <p className="text-[11px] text-zinc-400 leading-relaxed pb-4">
-          {OUTLOOK.summary}
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
 // ─── Strip ────────────────────────────────────────────────────────────────────
+// The directional outlook lives only in OutlookPanel (one source, from /api/outlook).
 
 export default function KPIStrip() {
   return (
-    <div className="w-full px-3 md:px-6 py-4 grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div className="w-full px-3 md:px-6 py-4 grid grid-cols-2 md:grid-cols-4 gap-3">
       {KPI_CARDS.map((card) => (
         <KPICard key={card.id} card={card} />
       ))}
-      {/* Full width on mobile (spans 2 cols), single col on desktop */}
-      <div className="col-span-2 md:col-span-1">
-        <OutlookCard />
-      </div>
     </div>
   );
 }
