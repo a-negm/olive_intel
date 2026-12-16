@@ -114,6 +114,11 @@ test('assumptions: changed values are marked and reset individually or all at on
   assert.equal(d.changedCount, 0);
   assert.deepEqual([d.mill.low.value, d.mill.high.value], [19.9, 19.9]);
 
+  // A cleared field is missing, not silently the source value.
+  d = derive(setOverride(s, 'extraVirgin', ''));
+  assert.match(d.errors.extraVirgin, /reset to the source value/);
+  assert.equal(d.result, null);
+
   // Changing location clears overrides, since the defaults behind them change.
   assert.deepEqual(setField(s, 'location', 'cordoba').overrides, {});
 });

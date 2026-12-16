@@ -114,6 +114,7 @@ export const MESSAGES = {
   mill: `Enter a percentage from ${LIMITS.millYieldPct.min} to ${LIMITS.millYieldPct.max}.`,
   price: `Enter a price from €${LIMITS.priceEurPerKg.min} to €${LIMITS.priceEurPerKg.max} per kg.`,
   order: 'High must be at least the low value.',
+  cleared: 'Enter a value, or reset to the source value.',
 };
 
 function hasMillDefault(locationId) {
@@ -141,14 +142,16 @@ export function derive(state) {
 
   // Mill yield: sourced default unless overridden; Bari has no default and needs the visitor's figure.
   const millDefault = loc ? defaultMillYield(state.location, state.exampleId) : null;
+  // An override field the visitor cleared counts as missing, not as the default.
   const mill = {};
   for (const [key, end] of [['millLow', 'low'], ['millHigh', 'high']]) {
     const text = state.overrides[key];
     const typed = text === undefined ? null : parseNumber(text);
-    if (typed !== null && !inLimits(typed, LIMITS.millYieldPct)) errors[key] = MESSAGES.mill;
     const def = millDefault ? millDefault[end] : null;
-    const value = typed !== null ? typed : def;
-    mill[end] = { value, default: def, changed: def !== null && typed !== null && typed !== def };
+    if (typed !== null && !inLimits(typed, LIMITS.millYieldPct)) errors[key] = MESSAGES.mill;
+    else if (text === '' && def !== null) errors[key] = MESSAGES.cleared;
+    const value = text === undefined ? def : typed;
+    mill[end] = { value, default: def, changed: def !== null && text !== undefined && typed !== def };
   }
   if (!errors.millLow && !errors.millHigh && mill.low.value !== null && mill.high.value !== null && mill.low.value > mill.high.value) {
     errors.millHigh = MESSAGES.order;
@@ -162,8 +165,9 @@ export function derive(state) {
     const text = state.overrides[g];
     const typed = text === undefined ? null : parseNumber(text);
     if (typed !== null && !inLimits(typed, LIMITS.priceEurPerKg)) errors[g] = MESSAGES.price;
-    const changed = typed !== null && typed !== sourced[g].eurPerKg;
-    prices[g] = { ...sourced[g], default: sourced[g].eurPerKg, eurPerKg: typed !== null ? typed : sourced[g].eurPerKg, changed };
+    else if (text === '') errors[g] = MESSAGES.cleared;
+    const changed = text !== undefined && typed !== sourced[g].eurPerKg;
+    prices[g] = { ...sourced[g], default: sourced[g].eurPerKg, eurPerKg: text === undefined ? sourced[g].eurPerKg : typed, changed };
   }
 
   const shares = {
@@ -248,6 +252,12 @@ export function pctText(pct) {
 
 export function kgText(low, high) {
   return low === high ? `${num(low)} kg` : `${num(low)} to ${num(high)} kg`;
+}
+
+/** Short name of a source for link text. */
+export function shortSource(src) {
+  if (src.url.includes('worldolivecatalogue')) return 'IOC World Catalogue of Olive Varieties';
+  return src.name.split(',')[0];
 }
 
 /** "23 to 29 Nov 2026" or "30 Nov to 6 Dec 2026". */
