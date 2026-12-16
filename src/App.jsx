@@ -29,13 +29,6 @@ export default function App() {
         </a>
       </div>
 
-      {/* Re-verification notice (remove once the price history chart is rebuilt from source data) */}
-      <div role="status" className="w-full bg-zinc-900/60 border-b border-zinc-800 px-6 py-2">
-        <span className="text-zinc-400 text-xs font-mono">
-          Note: the price history chart is being re-verified against its source. Figures in the cards and production chart link to their sources.
-        </span>
-      </div>
-
       {/* Row 2 — Claude outlook panel */}
       <div className="px-3 md:px-6 mt-4">
         <OutlookPanel />

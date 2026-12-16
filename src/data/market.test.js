@@ -50,7 +50,8 @@ test('IOC production figures and computed changes', () => {
     assert.ok(production(key, PRODUCTION.currentYear) > 0, key);
     assert.ok(production(key, PRODUCTION.priorYear) > 0, key);
   }
-  assert.deepEqual(CROP_YEARS.map((c) => c.status), ['final', 'provisional', 'estimate', 'forecast']);
+  assert.deepEqual(CROP_YEARS.map((c) => c.status), ['final', 'final', 'final', 'provisional', 'estimate', 'forecast']);
+  close(production('spain', '2022/23'), 665.8);
 });
 
 test('every source and signal has a URL and an as-of date', () => {

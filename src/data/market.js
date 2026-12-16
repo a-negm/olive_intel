@@ -135,6 +135,8 @@ export function jaenLatest() {
 // ─── Production (IOC balances, thousand tonnes of olive oil) ─────────────────
 
 export const CROP_YEARS = [
+  { id: '2021/22', status: 'final' },
+  { id: '2022/23', status: 'final' },
   { id: '2023/24', status: 'final' },
   { id: '2024/25', status: 'provisional' },
   { id: '2025/26', status: 'estimate' },
@@ -147,9 +149,9 @@ export const PRODUCTION = {
   unit: 'thousand tonnes',
   source: SOURCES.iocBalances,
   countries: {
-    world:    { label: 'World',    values: { '2023/24': 2589,  '2024/25': 3560.5,   '2025/26': 3426, '2026/27': 3743.7 } },
+    world:    { label: 'World',    values: { '2021/22': 3414.5, '2022/23': 2760, '2023/24': 2589,  '2024/25': 3560.5,   '2025/26': 3426, '2026/27': 3743.7 } },
     eu:       { label: 'EU-27',    values: { '2023/24': 1549,  '2024/25': 2112,     '2025/26': 2019, '2026/27': 2390.9 }, flags: { '2025/26': '*', '2026/27': '*' } },
-    spain:    { label: 'Spain',    values: { '2023/24': 854.5, '2024/25': 1421.097, '2025/26': 1295, '2026/27': 1602.596 }, flags: { '2025/26': 'Q', '2026/27': 'Q' } },
+    spain:    { label: 'Spain',    values: { '2021/22': 1491.5, '2022/23': 665.8, '2023/24': 854.5, '2024/25': 1421.097, '2025/26': 1295, '2026/27': 1602.596 }, flags: { '2025/26': 'Q', '2026/27': 'Q' } },
     italy:    { label: 'Italy',    values: { '2023/24': 328.5, '2024/25': 248,      '2025/26': 325,  '2026/27': 280 },  flags: { '2025/26': 'Q', '2026/27': 'Q' } },
     greece:   { label: 'Greece',   values: { '2023/24': 192,   '2024/25': 250,      '2025/26': 235,  '2026/27': 300 },  flags: { '2025/26': '*', '2026/27': '*' } },
     portugal: { label: 'Portugal', values: { '2023/24': 160.9, '2024/25': 177,      '2025/26': 150,  '2026/27': 195 },  flags: { '2025/26': 'Q', '2026/27': 'Q' } },
