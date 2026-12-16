@@ -28,6 +28,18 @@ Print the outlook input hash (it changes whenever market data, `PROMPT_VERSION` 
 node -e 'import("./worker/outlook.js").then(async m => console.log(await m.inputHash(m.buildOutlookInput())))'
 ```
 
+## Link preview and icons
+
+`public/og-image.png` (1200x630) is rendered from `docs/brand/og-image.svg`, and the PNG icons from `public/favicon.svg`, with `sharp` (installed with the Cloudflare tooling):
+
+```bash
+node -e "require('sharp')('docs/brand/og-image.svg').png().toFile('public/og-image.png')"
+node -e "require('sharp')('public/favicon.svg',{density:300}).resize(180,180).png().toFile('public/apple-touch-icon.png')"
+node -e "require('sharp')('public/favicon.svg',{density:300}).resize(32,32).png().toFile('public/favicon-32.png')"
+```
+
+The preview image has no market figures, so it does not need updating when data changes. Check its text at about 400px wide, the size LinkedIn shows.
+
 ## Deploying
 
 The app runs on Cloudflare Workers, configured in `wrangler.jsonc`. Merging to `main` deploys automatically. To deploy by hand, set the API key as a Worker secret, then build and deploy:

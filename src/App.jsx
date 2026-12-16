@@ -17,7 +17,7 @@ export default function App() {
       {/* Description banner */}
       <div className="w-full bg-zinc-900 border-b border-zinc-800 px-6 py-2 flex items-center justify-between">
         <span className="text-zinc-400 text-xs font-mono">
-          AI-powered olive oil market intelligence · Price direction · Harvest signals · Grove yield calculator
+          Olive oil prices, production and market signals from primary sources · A reviewed market outlook · A grove calculator
         </span>
         <a
           href="https://github.com/a-negm/olive_intel"
