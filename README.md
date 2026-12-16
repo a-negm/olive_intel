@@ -4,6 +4,8 @@ Olive Intel is a one-page dashboard for the olive oil market. It shows sourced p
 
 **Live:** https://olive-intel.ahmednegm86.workers.dev
 
+![Olive Intel dashboard with the market outlook and four key figures](docs/screenshot.png)
+
 ---
 
 ## Why I built it

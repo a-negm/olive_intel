@@ -20,6 +20,42 @@ A web-based olive oil market intelligence dashboard with a personal grove yield 
 
 ---
 
+## Status and phases
+
+**Phase 1: complete (16 Dec 2026).** Live at https://olive-intel.ahmednegm86.workers.dev, deployed from `main`.
+- Worker locked down: the open `/api/claude` proxy is gone; the only route serves a stored outlook, refuses
+  other origins and is rate limited.
+- Sourced data modules: `src/data/market.js` (IMF price, Jaén prices, IOC production, signals) and
+  `src/data/grove.js` (calculator assumptions), each value with a source URL and as-of date, checked by tests.
+- Reviewed outlook: written by Claude Haiku 5.5, edited by Ahmed, stored in KV. Production never calls Claude.
+  Input hash `f7beb724518bb1c607f4fccec3502f3c`.
+- Grove calculator: tested arithmetic, no Claude call, no `/api/grove`, no table olives.
+- README rewritten; setup and publishing steps in `docs/DEVELOPMENT.md`. Page title, description, favicon
+  and link preview done.
+
+**Waiting on data.** The Commission had not published Jaén prices for the week of 7 to 13 Dec 2026 as of
+16 Dec 2026. New prices change the outlook hash, so publishing them needs a newly reviewed outlook first
+(`docs/DEVELOPMENT.md`, "Publishing a reviewed outlook").
+
+**Phase 2 (planned)**
+- Scheduled FRED data instead of manual updates.
+- A researched outlook with sources, still reviewed before publishing. See "Phase 2 notes: outlook prompt v6" below.
+
+**Phase 3 (planned)**
+- Package updates.
+- Remove unused code. Candidates with no importers (check before deleting): `src/hooks/useFredData.js`,
+  `src/hooks/useClaudeOutlook.js`, `src/lib/fredApi.js`, `src/components/dashboard/HarvestMap.jsx`,
+  `src/App.css`, `public/icons.svg`, files in `src/assets/`, most `src/components/ui/` components, and the
+  `three` dependency.
+- Production chart on mobile (hidden there now).
+- Colour contrast.
+- Reduced motion for the ticker.
+
+Sections below "Two User Personas" describe the original v1 idea and are partly out of date; the code and
+the status above are authoritative.
+
+---
+
 ## Why This Exists (The Origin Story)
 
 The builder was planning to sell olive oil. Set up an online shop, created a brand — then paused end of 2025 to focus on a job search. The 25/26 harvest season they paused into was a paradox: the Peloponnese (Kalamata region) actually had a decent local harvest with 15–20% more blossoms than prior year, yet opening prices dropped to €7.85/kg from €10.20/kg the year before. Good yield, collapsing prices. Without visibility into what was driving that — supply recovery across the Mediterranean, pest damage elsewhere in Greece, global demand shifts — the decision to pause or push forward was essentially a guess. This tool is built to make that decision readable.
@@ -187,7 +223,7 @@ Ideas from reviewing the v5 outlook (16 Dec 2026). Not applied yet: changing the
 - **Summary word limit in code.** The prompt asks for at most 70 words, but the validator only checks 700 characters;
   v5 wrote about 85 words. Count words in `validateOutlook`.
 - **Production mode.** `OUTLOOK_AUTO_GENERATE` is "false" in production: visits never call Claude, and only
-  reviewed records uploaded to KV are served (README, "Publishing a reviewed outlook"). The published 16 Dec 2026
+  reviewed records uploaded to KV are served (`docs/DEVELOPMENT.md`, "Publishing a reviewed outlook"). The published 16 Dec 2026
   record is v5 output edited by Ahmed; Claude's original is kept in the record as `original_outlook`.
 
 ---
