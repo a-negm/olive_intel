@@ -36,6 +36,11 @@ export const SOURCES = {
     url: 'https://www.internationaloliveoil.org/ioc-olive-market-estimates-2026-2027/',
     asOf: '2026-11-24',
   },
+  mapaAforo: {
+    name: 'Spanish Ministry of Agriculture, Fisheries and Food (MAPA), first 2026/27 olive oil aforo',
+    url: 'https://www.mapa.gob.es/es/prensa/ultimas-noticias/detalle_noticias/la-producci-n-de-aceite-de-oliva-alcanzar--1-6-millones-de-toneladas-en-la-campa-a-2026-27--seg-n-las-primeras-estimaciones-del-aforo--/a6628c68-aa06-4178-ae41-3cb339da642c',
+    asOf: '2026-10-01',
+  },
   ecSlides: {
     name: 'European Commission, AGRI E.4, "Market situation in the olive oil and table olives sectors" (Expert Group for Agricultural Markets)',
     url: 'https://agriculture.ec.europa.eu/document/download/beb64ad4-c447-4fe3-92b8-7c0be682065b_en?filename=market-situation-olive-oil-table-olives_en.pdf',
@@ -182,11 +187,30 @@ export function production(countryKey, cropYear) {
 
 export const SIGNALS = [
   {
+    id: 'ec-tunisia-imports-2025-26',
+    date: '2026-11-26',
+    text: 'EU imports from Tunisia rose in 2025/26; zero-duty quota fully allocated for the ninth year running',
+    tag: 'WATCH',
+    explanation: 'Duty-free Tunisian oil adds to EU supply',
+    // Slide titles (text, not chart images): slide 13 "Imports from TN increased in 2025/26";
+    // slide 14 "Imports from TN under zero duty quota fully allocated (for the nineth consecutive year)".
+    source: { name: 'European Commission', url: SOURCES.ecSlides.url },
+  },
+  {
     id: 'ioc-2026-27-forecast',
     date: '2026-11-24',
     text: 'IOC forecasts 2026/27 world production at 3.74M t, up on 2025/26',
     tag: 'BEARISH PRICE',
     explanation: 'More supply tends to weigh on prices',
     source: { name: 'International Olive Council', url: SOURCES.iocRelease.url },
+  },
+  {
+    id: 'mapa-aforo-2026-27',
+    date: '2026-10-01',
+    text: "Spain's ministry puts Andalusia's 2026/27 harvest at 1.26M t, up 29% (preliminary)",
+    tag: 'BEARISH PRICE',
+    explanation: 'A larger Spanish harvest adds supply',
+    // MAPA first aforo: Andalucía 1,261,200 t (+29%); national 1,602,596 t (+23%); "carácter preliminar".
+    source: { name: 'Spanish Ministry of Agriculture (MAPA)', url: SOURCES.mapaAforo.url },
   },
 ];
