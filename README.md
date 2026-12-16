@@ -4,13 +4,15 @@
 
 🔗 [Live demo](https://olive-intel.ahmednegm86.workers.dev)
 
+> **Status (December 2026):** the Claude market outlook and the grove calculator are paused while the market data is re-verified against primary sources. The price, production and signal figures currently on the page are a hardcoded snapshot that has not been re-verified yet.
+
 ---
 
 ## The problem
 
 In late 2025 I paused an olive oil business I was building. The season I paused into was a paradox: the Kalamata region had a decent local harvest, but opening prices dropped from €10.20 to €7.85/kg as supply recovered across the Mediterranean. Good yield, collapsing prices.
 
-Without visibility into what was driving that — Spain's +42% harvest recovery, demand destruction from two years of record highs, global inventory pressure — the decision to push forward or wait was essentially a guess.
+Without visibility into what was driving that — Spain's harvest recovery, demand destruction from two years of record highs, global inventory pressure — the decision to push forward or wait was essentially a guess.
 
 The signals were all in public data. Nobody had synthesised them into something readable.
 
@@ -22,22 +24,22 @@ This tool is built so that guess becomes a decision.
 
 ### Market Intelligence Dashboard
 
-A real-time dashboard for olive oil market watchers — buyers, importers, traders, and producers tracking where prices are heading.
+A dashboard for olive oil market watchers: buyers, importers, traders and producers tracking where prices are heading. Figures are dated snapshots, not live feeds.
 
-- **Market Signals ticker** — scrolling feed of macro events (energy prices, harvest forecasts, geopolitical signals, trade policy) with AI-generated impact tags (BEARISH PRICE / BULLISH PRICE / BEARISH MARGIN / WATCH / NEUTRAL)
+- **Market Signals ticker**: scrolling feed of market events with hand-written editorial impact tags (BEARISH PRICE / BULLISH PRICE / BEARISH MARGIN / WATCH / NEUTRAL)
 - **KPI strip** — global price, Jaén spot benchmark, world production, Spain harvest signal, and a directional outlook card
 - **Price history chart** — global olive oil price from 2018 to present, annotated with key events (2022 drought, 2024 peak, harvest recovery)
 - **Production by region** — current vs prior crop year across Spain, Italy, Greece, Tunisia, Turkey, Morocco
-- **Claude Market Outlook** — AI-generated directional reasoning: key drivers, key risks, plain-language summary with sources
+- **Claude Market Outlook**: a directional call written by Claude from the dashboard's data, with key drivers, key risks and a plain-language summary. Paused (see Status).
 
 ### Grove Calculator
 
-A yield and revenue estimator for olive grove operators. Enter your grove's specifics and get a season estimate grounded in current market conditions.
+A yield and revenue estimator for olive grove operators. Paused while the calculation is rebuilt (see Status).
 
 - Location and olive variety selector (Koroneiki, Picual, Frantoio, Arbequina, Leccino, Coratina, Manzanilla)
 - Tree count and age range
 - Output allocation sliders (Premium EVOO / Bulk / Table olives) — auto-rebalance to 100%
-- AI-generated yield range, revenue estimate, harvest timing recommendation, and input cost flags drawn from live market signals
+- Yield range, revenue estimate and harvest timing
 
 ---
 
@@ -81,7 +83,7 @@ The Cloudflare Worker sits between the React app and the Anthropic API — keepi
 | Fertilizer index | World Bank Pink Sheet | Urea / DAP |
 | Weather / drought | Open-Meteo | Free API — v2 (not yet integrated) |
 
-KPI and chart data in v1 is hardcoded from verified sources (FRED, IOC) as of April 2026. Weather data is not yet integrated — the grove calculator uses Claude's training knowledge about regional climate conditions rather than live API calls. Live FRED price data and Open-Meteo weather integration are both planned for v2.
+KPI and chart data is hardcoded, not live, and is being re-verified against the sources above (see Status). Weather data is not integrated. Live FRED price data and Open-Meteo weather integration are planned for v2.
 
 ---
 
@@ -128,12 +130,12 @@ npm run build && npx wrangler deploy --dry-run
 ## Roadmap
 
 **v1 (current)**
-- Market intelligence dashboard with live Claude reasoning
-- Grove calculator with yield and revenue estimation
-- Hardcoded price/production data from verified sources
+- Market intelligence dashboard with a Claude-written outlook (paused)
+- Grove calculator with yield and revenue estimation (paused)
+- Hardcoded price and production data (being re-verified)
 
 **v2 (planned)**
-- Live FRED API integration for real-time price data
+- Live FRED API integration for monthly price data
 - Harvest stress map — Mediterranean region, colour-coded by drought/supply conditions
 - 3D olive tree in the grove calculator — stylized game-prop aesthetic, responds to season and yield state
 - Open-Meteo weather integration for location-specific grove conditions
@@ -145,7 +147,7 @@ npm run build && npx wrangler deploy --dry-run
 
 Built in one day as an AI-native portfolio project — to demonstrate what product thinking looks like when Claude is the reasoning layer, not just an autocomplete.
 
-The problem is real. The data is real. The tool is live.
+The problem is real and the tool is live. The data behind it is being re-verified.
 
 ---
 
