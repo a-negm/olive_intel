@@ -14,20 +14,23 @@ export default function App() {
       {/* Row 1 — Ticker */}
       <Ticker />
 
-      {/* Description banner */}
-      <div className="w-full bg-zinc-900 border-b border-zinc-800 px-6 py-2 flex items-center justify-between">
-        <span className="text-zinc-400 text-xs font-mono">
-          AI-powered olive oil market intelligence · Price direction · Harvest signals · Grove yield calculator
-        </span>
+      {/* Page header */}
+      <header className="w-full bg-zinc-900 border-b border-zinc-800 px-3 md:px-6 py-4 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Olive Intel</h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            Olive oil prices, production and market signals from primary sources, a reviewed market outlook and a grove calculator.
+          </p>
+        </div>
         <a
           href="https://github.com/a-negm/olive_intel"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-zinc-600 text-xs font-mono hover:text-zinc-400 transition-colors"
+          className="shrink-0 whitespace-nowrap text-zinc-400 text-xs font-mono hover:text-zinc-200 transition-colors"
         >
           View source ↗
         </a>
-      </div>
+      </header>
 
       {/* Row 2 — Claude outlook panel */}
       <div className="px-3 md:px-6 mt-4">
