@@ -1,6 +1,7 @@
 // IMF benchmark olive oil price, monthly, Jan 2018 to latest (FRED POLVOILUSDM).
 // Markers are computed from sourced data: Spain's harvest (IOC balances) and the series peak.
 
+import { useSyncExternalStore } from 'react';
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
   CartesianGrid, Tooltip, ReferenceLine, Label,
@@ -16,12 +17,33 @@ const kt = (v) => Math.round(v).toLocaleString('en-US');
 
 // Spain's crop year starts in October, so harvest markers sit on October of the first year.
 const MARKERS = [
-  { month: '2022-10', label: `Spain 22/23: ${kt(production('spain', '2022/23'))} kt`, position: 'insideTopLeft' },
-  { month: peak.month, label: `Peak: $${kt(peak.price)}`, position: 'insideTopLeft' },
-  { month: '2024-10', label: `Spain 24/25: ${kt(production('spain', '2024/25'))} kt`, position: 'insideTopRight' },
+  { month: '2022-10', label: `Spain 22/23: ${kt(production('spain', '2022/23'))} kt` },
+  { month: peak.month, label: `Peak: $${kt(peak.price)}` },
+  { month: '2024-10', label: `Spain 24/25: ${kt(production('spain', '2024/25'))} kt` },
 ];
 
+// Wide screens: labels sit to the right of each marker, staggered in the lower part of the
+// plot, which is empty from 2022 onward because prices stay above $4k there.
+function StaggeredLabel({ viewBox, value, row }) {
+  if (!viewBox) return null;
+  const y = viewBox.y + viewBox.height - 10 - row * 14;
+  return (
+    <text x={viewBox.x + 5} y={y} fill="#a1a1aa" fontSize={10} fontFamily="monospace">{value}</text>
+  );
+}
+
 const Y_MAX = Math.ceil(peak.price / 2000) * 2000; // 12,000 for the current series
+
+// Below Tailwind's sm breakpoint, full marker labels overlap; show numbers plus a legend instead.
+const SMALL_QUERY = '(max-width: 639px)';
+function subscribe(cb) {
+  const mql = window.matchMedia(SMALL_QUERY);
+  mql.addEventListener('change', cb);
+  return () => mql.removeEventListener('change', cb);
+}
+function useIsSmallScreen() {
+  return useSyncExternalStore(subscribe, () => window.matchMedia(SMALL_QUERY).matches, () => false);
+}
 
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
@@ -37,6 +59,7 @@ function ChartTooltip({ active, payload, label }) {
 }
 
 export default function PriceChart() {
+  const small = useIsSmallScreen();
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
@@ -67,9 +90,13 @@ export default function PriceChart() {
             domain={[0, Y_MAX]} ticks={Array.from({ length: Y_MAX / 2000 + 1 }, (_, i) => i * 2000)}
           />
           <Tooltip content={<ChartTooltip />} cursor={{ stroke: '#52525b', strokeWidth: 1 }} />
-          {MARKERS.map((m) => (
+          {MARKERS.map((m, i) => (
             <ReferenceLine key={m.month} x={m.month} stroke="#52525b" strokeDasharray="4 3" strokeWidth={1}>
-              <Label value={m.label} position={m.position} fill="#a1a1aa" fontSize={10} fontFamily="monospace" offset={6} />
+              {small ? (
+                <Label value={String(i + 1)} position="top" fill="#a1a1aa" fontSize={10} fontFamily="monospace" offset={4} />
+              ) : (
+                <Label content={<StaggeredLabel row={MARKERS.length - 1 - i} />} value={m.label} />
+              )}
             </ReferenceLine>
           ))}
           <Line type="monotone" dataKey="price" stroke="#f59e0b" strokeWidth={2} dot={false}
@@ -78,6 +105,13 @@ export default function PriceChart() {
       </ResponsiveContainer>
 
       <div className="flex flex-col gap-1 text-[10px] text-zinc-500 leading-snug">
+        {small && (
+          <ol className="flex flex-col gap-0.5 font-mono text-zinc-400">
+            {MARKERS.map((m, i) => (
+              <li key={m.month}>{i + 1}. {formatMonth(m.month)}: {m.label}</li>
+            ))}
+          </ol>
+        )}
         <p>
           Nov and Dec 2020 (about $1,390 and $1,313/t) are shown as published by the IMF and look out of line with neighbouring months.
           Markers show Spain&apos;s harvest from IOC balances (crop year starts in October).

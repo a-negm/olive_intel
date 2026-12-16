@@ -79,7 +79,7 @@ export default function ProductionChart() {
         <BarChart data={DATA} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="24%" barGap={3}>
           <CartesianGrid vertical={false} stroke="#27272a" strokeDasharray="3 3" />
           <XAxis dataKey="region" interval={0} tick={{ fill: '#71717a', fontSize: 10, fontFamily: 'monospace' }} axisLine={{ stroke: '#3f3f46' }} tickLine={false} />
-          <YAxis tickFormatter={(v) => `${v.toFixed(1)}`} tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'monospace' }} axisLine={false} tickLine={false} width={28} domain={[0, 1.8]} />
+          <YAxis tickFormatter={(v) => (v === 0 ? '0' : v.toFixed(1))} tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'monospace' }} axisLine={false} tickLine={false} width={28} domain={[0, 2]} ticks={[0, 0.5, 1, 1.5, 2]} />
           <Tooltip content={<ChartTooltip />} cursor={{ fill: '#27272a' }} />
           <Bar dataKey="prior"   fill={COLOR_PRIOR}   radius={[3, 3, 0, 0]} isAnimationActive={false} />
           <Bar dataKey="current" fill={COLOR_CURRENT} radius={[3, 3, 0, 0]} isAnimationActive={false} />

@@ -53,17 +53,17 @@ function SignalItems({ events, wrap = false, ...rest }) {
   return (
     <span className={`inline-flex items-center ${wrap ? 'flex-wrap gap-y-1' : ''}`} {...rest}>
       {events.map((event) => (
-        <SignalEvent key={event.id} event={event} />
+        <SignalEvent key={event.id} event={event} wrap={wrap} />
       ))}
     </span>
   );
 }
 
-function SignalEvent({ event }) {
+function SignalEvent({ event, wrap }) {
   const tagStyle = TAG_STYLES[event.tag] ?? TAG_STYLES['NEUTRAL'];
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-5">
+    <span className={`inline-flex items-center gap-x-2.5 gap-y-1 px-5 ${wrap ? 'flex-wrap' : 'whitespace-nowrap'}`}>
       <span className="text-zinc-500 text-[11px] font-mono whitespace-nowrap">{formatDay(event.date)}</span>
       <span className="text-zinc-300 text-sm leading-none">{event.text}</span>
       <Badge className={`font-mono text-[10px] tracking-wide ${tagStyle}`} title="Editorial tag">

@@ -1,7 +1,7 @@
 // Four KPI cards: IMF benchmark price, Jaén extra virgin, world production, Spain production.
 // All values come from src/data/market.js; percentage changes are computed there.
 
-import { LineChart, Line, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, ResponsiveContainer, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
   IMF_PRICE, imfLatest, JAEN_WEEKLY, jaenLatest, PRODUCTION, production,
@@ -114,10 +114,21 @@ function buildCards() {
 
 // ─── Sparkline ────────────────────────────────────────────────────────────────
 
+// Sparklines have no axis and only show shape, so each is scaled to its own min and max
+// with a little padding. Otherwise small moves on large values look flat.
+function sparkDomain(data) {
+  const vals = data.map((d) => d.v);
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const pad = (max - min) * 0.12 || Math.abs(max) * 0.05 || 1;
+  return [min - pad, max + pad];
+}
+
 function Sparkline({ data, stroke }) {
   return (
     <ResponsiveContainer width="100%" height={40}>
-      <LineChart data={data} margin={{ top: 4, right: 2, bottom: 4, left: 2 }}>
+      <LineChart data={data} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
+        <YAxis hide domain={sparkDomain(data)} />
         <Line type="monotone" dataKey="v" stroke={stroke} strokeWidth={1.5} dot={false} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
@@ -125,13 +136,15 @@ function Sparkline({ data, stroke }) {
 }
 
 // ─── Card ─────────────────────────────────────────────────────────────────────
+// Fixed-height sections keep the header, value, notes, sparkline and source link at the same
+// vertical position on every card, whatever the text length.
 
 function KPICard({ card }) {
   return (
-    <Card className="bg-zinc-900 border border-zinc-800 ring-0 gap-0 py-0 rounded-xl overflow-hidden">
+    <Card className="h-full bg-zinc-900 border border-zinc-800 ring-0 gap-0 py-0 rounded-xl overflow-hidden flex flex-col">
       <CardHeader className="px-4 pt-4 pb-0">
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-[11px] font-mono tracking-wide text-zinc-500 uppercase leading-tight">
+        <div className="h-8 flex items-start justify-between gap-2">
+          <span className="text-[11px] font-mono tracking-wide text-zinc-500 uppercase leading-tight line-clamp-2">
             {card.label}
           </span>
           {card.delta && (
@@ -142,23 +155,25 @@ function KPICard({ card }) {
         </div>
       </CardHeader>
 
-      <CardContent className="px-4 pt-2 pb-0">
-        <div className="flex items-baseline gap-1">
+      <CardContent className="px-4 pt-1 pb-0 flex flex-col">
+        <div className="h-7 flex items-baseline gap-1">
           <span className="text-2xl font-semibold text-zinc-100 leading-none tracking-tight">{card.value}</span>
           {card.unit && <span className="text-sm text-zinc-500 leading-none">{card.unit}</span>}
         </div>
-        <p className="text-[10px] text-zinc-500 mt-1 leading-tight">{card.period}</p>
-        {card.delta && card.deltaContext && (
-          <p className="text-[10px] text-zinc-600 leading-tight">Change {card.deltaContext}</p>
-        )}
-        {card.note && <p className="text-[10px] text-zinc-500 leading-tight mt-0.5">{card.note}</p>}
+        <div className="h-16 flex flex-col gap-0.5 overflow-hidden">
+          <p className="text-[10px] text-zinc-500 leading-tight">{card.period}</p>
+          {card.delta && card.deltaContext && (
+            <p className="text-[10px] text-zinc-600 leading-tight">Change {card.deltaContext}</p>
+          )}
+          {card.note && <p className="text-[10px] text-zinc-500 leading-tight">{card.note}</p>}
+        </div>
       </CardContent>
 
-      <div className="px-2 pb-2 pt-1">
+      <div className="h-11 px-2 pt-1">
         <Sparkline data={card.sparkData} stroke={card.tone.stroke} />
       </div>
 
-      <div className="px-4 pb-3">
+      <div className="mt-auto px-4 pb-3 pt-1">
         <a
           href={card.source.url}
           target="_blank"
