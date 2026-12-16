@@ -147,6 +147,7 @@ test('mill yield: Andalusia uses its own forecast; Greek trials use their own oi
   const own = defaultMillYield('messinia');
   assert.deepEqual([own.low, own.high], [13.46, 25.5]);
   assert.match(own.label, /lab mill, not a commercial mill/);
+  assert.deepEqual(own.sources, [GROVE_SOURCES.horticulturae2025b, GROVE_SOURCES.horticulturae2025a]);
   const trialOil = OLIVE_EXAMPLES.filter((e) => e.oilPct != null).map((e) => e.oilPct);
   assert.equal(LAB_MILL_RANGE.low, Math.min(...trialOil));
   assert.equal(LAB_MILL_RANGE.high, Math.max(...trialOil));
@@ -167,6 +168,11 @@ test('olive examples: values, tree counts and sources as published', () => {
   }
   for (const [k, s] of Object.entries(GROVE_SOURCES)) {
     assert.match(s.url, /^https:\/\//, k);
+    // Commission prices link to the readable page; the JSON feed is a second link.
+    if (k.startsWith('ecPrices')) {
+      assert.match(s.url, /agriculture\.ec\.europa\.eu/, k);
+      assert.match(s.dataUrl, /api\.tech\.ec\.europa\.eu/, k);
+    }
     assert.match(s.asOf, /^\d{4}-\d{2}-\d{2}$/, k);
   }
 });

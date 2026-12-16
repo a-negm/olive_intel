@@ -12,22 +12,27 @@ import { JAEN_WEEKLY } from './market.js';
 
 // ─── Sources ──────────────────────────────────────────────────────────────────
 
+// url: the readable DG AGRI price page. dataUrl: the data feed the values were read from (JSON).
+const EC_PAGE = 'https://agriculture.ec.europa.eu/data-and-analysis/markets/price-data/price-monitoring-sector/olive-oil_en';
 const EC_FEED = 'https://api.tech.ec.europa.eu/agrifood/api/oliveOil/prices?beginDate=02%2F11%2F2026&endDate=13%2F12%2F2026&memberStateCodes=';
 
 export const GROVE_SOURCES = {
   ecPricesES: {
-    name: 'European Commission, DG AGRI, olive oil prices (agrifood data feed), Spain',
-    url: `${EC_FEED}ES`,
+    name: 'European Commission, DG AGRI, weekly olive oil prices, Spain',
+    url: EC_PAGE,
+    dataUrl: `${EC_FEED}ES`,
     asOf: '2026-12-16', // date read; no week after 30 Nov to 6 Dec 2026 was published
   },
   ecPricesIT: {
-    name: 'European Commission, DG AGRI, olive oil prices (agrifood data feed), Italy',
-    url: `${EC_FEED}IT`,
+    name: 'European Commission, DG AGRI, weekly olive oil prices, Italy',
+    url: EC_PAGE,
+    dataUrl: `${EC_FEED}IT`,
     asOf: '2026-12-16',
   },
   ecPricesEL: {
-    name: 'European Commission, DG AGRI, olive oil prices (agrifood data feed), Greece',
-    url: `${EC_FEED}EL`,
+    name: 'European Commission, DG AGRI, weekly olive oil prices, Greece',
+    url: EC_PAGE,
+    dataUrl: `${EC_FEED}EL`,
     asOf: '2026-12-16',
   },
   juntaAforo: {
@@ -184,6 +189,7 @@ export const LAB_MILL_RANGE = {
   low: 13.46, // OLIVE_EXAMPLES gr-lakonia-rainfed-30y-2021
   high: 25.5, // OLIVE_EXAMPLES gr-heraklion-irrigated-30y-2022
   label: 'Small lab mill, not a commercial mill',
+  sources: [GROVE_SOURCES.horticulturae2025b, GROVE_SOURCES.horticulturae2025a],
 };
 
 // kind 'forecast': the province's own 2026/27 forecast, a single value.
@@ -209,8 +215,11 @@ export const LOCATIONS = {
 };
 
 // ─── Olives per tree: sourced examples (no defaults) ─────────────────────────
-// trees: number of trees measured (null when the source does not say).
+// trees, irrigation, period: null when the source does not say.
+// locations: calculator locations inside the place where the trees were measured.
 // oilPct: the trial's own oil % (lab mill), only where measured with the same trees.
+
+const ANDALUSIA = ['jaen', 'cordoba', 'sevilla', 'granada', 'malaga'];
 
 const IOC_TABLE_NOTE =
   'Average of years 7 to 10. The page gives no planting density or irrigation, and does not say whether years count from planting.';
@@ -218,35 +227,35 @@ const IOC_TABLE_NOTE =
 export const OLIVE_EXAMPLES = [
   {
     id: 'gr-lakonia-rainfed-30y', variety: 'Koroneiki', place: 'Glikovrisi, Lakonia, Greece',
-    irrigation: 'rainfed', treeAge: '30 years', trees: 5, period: 'trial year not stated',
+    irrigation: 'rainfed', treeAge: '30 years', trees: 5, period: null, locations: ['lakonia'],
     kgPerTree: 19.16, oilPct: 18.11,
     note: 'Untreated control trees, chosen for even size and fruit load. Table 1, site 1.',
     source: GROVE_SOURCES.plants2026,
   },
   {
     id: 'gr-achaia-rainfed-15y', variety: 'Koroneiki', place: 'Kagkadi, Achaia, Greece',
-    irrigation: 'rainfed', treeAge: '15 years', trees: 3, period: 'trial year not stated',
+    irrigation: 'rainfed', treeAge: '15 years', trees: 3, period: null, locations: [],
     kgPerTree: 68.0, oilPct: 14.4,
     note: 'Untreated control trees, chosen for even size and fruit load. Table 1, site 2.',
     source: GROVE_SOURCES.plants2026,
   },
   {
     id: 'gr-lakonia-rainfed-30y-2021', variety: 'Koroneiki', place: 'Petrina, Lakonia, Greece',
-    irrigation: 'rainfed', treeAge: '30 years', trees: 4, period: '2021 season',
+    irrigation: 'rainfed', treeAge: '30 years', trees: 4, period: '2021 season', locations: ['lakonia'],
     kgPerTree: 21.3, oilPct: 13.46,
     note: 'Untreated control trees, 7 m × 7 m spacing. Table 1.',
     source: GROVE_SOURCES.horticulturae2025b,
   },
   {
     id: 'gr-lakonia-irrigated-30y-2021', variety: 'Koroneiki', place: 'Petrina, Lakonia, Greece',
-    irrigation: 'irrigated', treeAge: '30 years', trees: 4, period: '2021 season',
+    irrigation: 'irrigated', treeAge: '30 years', trees: 4, period: '2021 season', locations: ['lakonia'],
     kgPerTree: 40.4, oilPct: 17.75,
     note: 'Untreated control trees, 7 m × 7 m spacing. Table 1.',
     source: GROVE_SOURCES.horticulturae2025b,
   },
   {
     id: 'gr-heraklion-irrigated-30y-2022', variety: 'Koroneiki', place: 'Kato Kastelliana, Heraklion, Crete',
-    irrigation: 'drip-irrigated', treeAge: '30 years', trees: 4, period: 'harvest of 19 Nov 2022',
+    irrigation: 'drip-irrigated', treeAge: '30 years', trees: 4, period: 'harvest of 19 Nov 2022', locations: ['heraklion'],
     kgPerTree: 36.1, oilPct: 25.5,
     note: 'Untreated control trees. Table 1.',
     source: GROVE_SOURCES.horticulturae2025a,
@@ -255,7 +264,7 @@ export const OLIVE_EXAMPLES = [
     ['Arbequina', 27.1], ['Picual', 19.9], ['Manzanilla', 21.1],
   ].map(([variety, kg]) => ({
     id: `ioc-catalonia-${variety.toLowerCase()}`, variety, place: 'Catalonia, Spain',
-    irrigation: 'not stated', treeAge: 'years 7 to 10', trees: null, period: 'recorded 1991 to 2001',
+    irrigation: null, treeAge: 'years 7 to 10', trees: null, period: 'recorded 1991 to 2001', locations: [],
     kgPerTree: kg, oilPct: null,
     note: `${IOC_TABLE_NOTE} Table 2, from Tous et al. (2005).`,
     source: GROVE_SOURCES.iocFruitYield,
@@ -264,7 +273,7 @@ export const OLIVE_EXAMPLES = [
     ['Leccino', 34.2], ['Frantoio', 25.3], ['Coratina', 13.1], ['Manzanilla', 26.1],
   ].map(([variety, kg]) => ({
     id: `ioc-andalusia-${variety.toLowerCase()}`, variety, place: 'Andalusia, Spain',
-    irrigation: 'not stated', treeAge: 'years 7 to 10', trees: null, period: 'recorded 1991 to 2001',
+    irrigation: null, treeAge: 'years 7 to 10', trees: null, period: 'recorded 1991 to 2001', locations: ANDALUSIA,
     kgPerTree: kg, oilPct: null,
     note: `${IOC_TABLE_NOTE} Table 3, from del Río et al. (2005).`,
     source: GROVE_SOURCES.iocFruitYield,
@@ -324,13 +333,13 @@ export function defaultMillYield(locationId, exampleId = null) {
   const my = LOCATIONS[locationId]?.millYield;
   if (!my || my.kind === 'input') return null;
   if (my.kind === 'forecast') {
-    return { low: my.pct, high: my.pct, label: my.label, source: my.source };
+    return { kind: 'forecast', low: my.pct, high: my.pct, label: my.label, sources: [my.source] };
   }
   const ex = OLIVE_EXAMPLES.find((e) => e.id === exampleId);
   if (ex?.oilPct != null) {
-    return { low: ex.oilPct, high: ex.oilPct, label: `Oil % of the same trial trees (${LAB_MILL_RANGE.label.toLowerCase()})`, source: ex.source };
+    return { kind: 'labMill', low: ex.oilPct, high: ex.oilPct, label: `Oil % of the same trial trees (${LAB_MILL_RANGE.label.toLowerCase()})`, sources: [ex.source] };
   }
-  return { low: LAB_MILL_RANGE.low, high: LAB_MILL_RANGE.high, label: LAB_MILL_RANGE.label, source: null };
+  return { kind: 'labMill', low: LAB_MILL_RANGE.low, high: LAB_MILL_RANGE.high, label: LAB_MILL_RANGE.label, sources: LAB_MILL_RANGE.sources };
 }
 
 // ─── Calculation ──────────────────────────────────────────────────────────────
