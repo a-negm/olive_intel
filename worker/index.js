@@ -54,6 +54,8 @@ async function handleOutlook(request, env, ctx) {
   const body = await getOutlook({
     kv: env.OLIVE_INTEL_KV,
     waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined,
+    // "true" lets a visit generate a new outlook; anything else serves reviewed records only.
+    autoGenerate: String(env.OUTLOOK_AUTO_GENERATE).toLowerCase() === 'true',
     generate: env.ANTHROPIC_API_KEY
       ? makeGenerate(env.ANTHROPIC_API_KEY)
       : async () => { throw new Error('not_configured'); },

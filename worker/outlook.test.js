@@ -5,6 +5,9 @@ import {
   getOutlook, buildOutlookInput, validateOutlook, inputHash, KEYS, allowedNumbers,
 } from './outlook.js';
 
+// Most tests exercise generation, so they turn auto-generation on explicitly (production default is off).
+const run = (opts) => getOutlook({ autoGenerate: true, ...opts });
+
 // In-memory KV with async methods (like Workers KV) and TTL bookkeeping.
 function memoryKV(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -56,7 +59,7 @@ test('input contains only data-module figures, with sources and periods', () => 
 test('cache miss: generates once, stores record and last good, counts the call', async () => {
   const kv = memoryKV();
   const calls = { n: 0 };
-  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  const res = await run({ kv, generate: okGenerate(calls), now: () => NOW });
   assert.equal(res.status, 'ok');
   assert.equal(calls.n, 1);
   assert.equal(res.model_label, 'Claude Haiku 5.5');
@@ -72,8 +75,8 @@ test('cache miss: generates once, stores record and last good, counts the call',
 test('cache hit: no Claude call', async () => {
   const kv = memoryKV();
   const calls = { n: 0 };
-  await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
-  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  await run({ kv, generate: okGenerate(calls), now: () => NOW });
+  const res = await run({ kv, generate: okGenerate(calls), now: () => NOW });
   assert.equal(res.status, 'ok');
   assert.equal(calls.n, 1);
 });
@@ -81,13 +84,13 @@ test('cache hit: no Claude call', async () => {
 test('cap reached: no call; returns last good as stale, or unavailable', async () => {
   const calls = { n: 0 };
   const empty = memoryKV({ [KEYS.calls(DAY)]: '20' });
-  const r1 = await getOutlook({ kv: empty, generate: okGenerate(calls), now: () => NOW, dailyCap: 20 });
+  const r1 = await run({ kv: empty, generate: okGenerate(calls), now: () => NOW, dailyCap: 20 });
   assert.equal(r1.status, 'unavailable');
   assert.equal(calls.n, 0);
 
   const last = { outlook: goodOutput(), generated_at: '2026-12-10T08:00:00Z', model: 'claude-haiku-5-5', model_label: 'Claude Haiku 5.5', data_as_of: '2026-11-29' };
   const withLast = memoryKV({ [KEYS.calls(DAY)]: '20', [KEYS.lastGood]: JSON.stringify(last) });
-  const r2 = await getOutlook({ kv: withLast, generate: okGenerate(calls), now: () => NOW, dailyCap: 20 });
+  const r2 = await run({ kv: withLast, generate: okGenerate(calls), now: () => NOW, dailyCap: 20 });
   assert.equal(r2.status, 'stale');
   assert.equal(r2.generated_at, '2026-12-10T08:00:00Z');
   assert.equal(calls.n, 0);
@@ -97,13 +100,13 @@ test('API failure: no retry, cooldown set, then no further calls', async () => {
   const kv = memoryKV();
   let n = 0;
   const failing = async () => { n += 1; const e = new Error('api_529'); e.name = 'GenerationError'; throw e; };
-  const r1 = await getOutlook({ kv, generate: failing, now: () => NOW });
+  const r1 = await run({ kv, generate: failing, now: () => NOW });
   assert.equal(r1.status, 'unavailable');
   assert.equal(n, 1);
   assert.doesNotMatch(JSON.stringify(r1), /api_529|Error/);
   const hash = await inputHash(buildOutlookInput());
   assert.ok(kv.store.get(KEYS.cooldown(hash)));
-  const r2 = await getOutlook({ kv, generate: failing, now: () => NOW });
+  const r2 = await run({ kv, generate: failing, now: () => NOW });
   assert.equal(r2.status, 'unavailable');
   assert.equal(n, 1, 'cooldown prevents another call');
 });
@@ -113,7 +116,7 @@ test('invalid output is rejected and not stored', async () => {
   const bad = goodOutput();
   bad.key_drivers[0].text = 'Prices could fall to €2.50/kg by March.'; // invented numbers
   bad.key_risks[0].evidence = ['made_up_point'];
-  const res = await getOutlook({ kv, generate: async () => ({ output: bad, usage: {} }), now: () => NOW });
+  const res = await run({ kv, generate: async () => ({ output: bad, usage: {} }), now: () => NOW });
   assert.equal(res.status, 'unavailable');
   const hash = await inputHash(buildOutlookInput());
   assert.equal(kv.store.get(KEYS.record(hash)), undefined);
@@ -143,7 +146,7 @@ test('simultaneous requests: only one Claude call', async () => {
     await new Promise((r) => setTimeout(r, 20));
     return { output: goodOutput(), usage: {} };
   };
-  const results = await Promise.all([1, 2, 3, 4, 5].map(() => getOutlook({ kv, generate: slow, now: () => NOW })));
+  const results = await Promise.all([1, 2, 3, 4, 5].map(() => run({ kv, generate: slow, now: () => NOW })));
   assert.equal(calls.n, 1);
   assert.equal(results.filter((r) => r.status === 'ok').length, 1);
   assert.ok(results.every((r) => ['ok', 'unavailable', 'stale'].includes(r.status)));
@@ -169,7 +172,7 @@ function staleNullKV(staleReads = 3) {
 test('stale null after lock write: still generates exactly once', async () => {
   const kv = staleNullKV(3);
   const calls = { n: 0 };
-  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  const res = await run({ kv, generate: okGenerate(calls), now: () => NOW });
   assert.equal(res.status, 'ok');
   assert.equal(calls.n, 1);
 });
@@ -181,7 +184,7 @@ test('another request holds the lock (different non-null token): back off, gener
   // Simulate a competing writer overwriting our token right after we write it.
   kv.put = async (k, v, o) => { await basePut(k, k === KEYS.lock(hash) ? 'other-token' : v, o); };
   const calls = { n: 0 };
-  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  const res = await run({ kv, generate: okGenerate(calls), now: () => NOW });
   assert.equal(calls.n, 0);
   assert.equal(res.status, 'unavailable');
   assert.equal(res.generating, true);
@@ -197,7 +200,7 @@ test('lock delete and cooldown write failures (KV 1 write/s) do not throw', asyn
   };
   const events = [];
   const failing = async () => { const e = new Error('api_500'); e.name = 'GenerationError'; throw e; };
-  const res = await getOutlook({ kv, generate: failing, now: () => NOW, log: (e) => events.push(e) });
+  const res = await run({ kv, generate: failing, now: () => NOW, log: (e) => events.push(e) });
   assert.equal(res.status, 'unavailable');
   assert.ok(events.includes('kv_write_failed'));
   assert.ok(events.includes('generation_failed'));
@@ -211,7 +214,7 @@ test('storing the outlook fails: the generated outlook is still returned', async
     return basePut(k, v, o);
   };
   const calls = { n: 0 };
-  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  const res = await run({ kv, generate: okGenerate(calls), now: () => NOW });
   assert.equal(res.status, 'ok');
   assert.equal(res.outlook.direction, 'BEARISH');
   assert.equal(calls.n, 1);
@@ -221,7 +224,7 @@ test('generation is handed to waitUntil', async () => {
   const kv = memoryKV();
   const handed = [];
   const calls = { n: 0 };
-  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW, waitUntil: (p) => handed.push(p) });
+  const res = await run({ kv, generate: okGenerate(calls), now: () => NOW, waitUntil: (p) => handed.push(p) });
   assert.equal(handed.length, 1);
   assert.equal((await handed[0]).status, 'ok');
   assert.equal(res.status, 'ok');
@@ -249,6 +252,67 @@ test('normalise: doubled signs after direction words are removed, meaning unchan
   assert.equal(normaliseOutlook(o).key_risks[0].text, 'Tunisia output is down 32.6% and Spain is up 23.8%.');
 });
 
+test('validator: ranking words rejected; "highest" only with a citing data point that says it', () => {
+  const input = buildOutlookInput();
+  const o = goodOutput();
+  o.key_drivers[0].text = 'Spain has the largest increase among the leading producers.';
+  const errs = validateOutlook(o, input);
+  assert.ok(errs.some((e) => e.includes('"largest"')));
+  assert.ok(errs.some((e) => e.includes('"leading"')));
+
+  const ok = goodOutput();
+  ok.key_risks = [{ text: 'The IMF benchmark stayed well below its highest month since 2018, in Jan 2024.', evidence: ['imf_price_peak'] }];
+  assert.deepEqual(validateOutlook(ok, input).filter((e) => e.includes('ranking')), []);
+
+  const notCited = goodOutput();
+  notCited.key_risks = [{ text: 'Spain shows the highest growth.', evidence: ['spain_production_change'] }];
+  assert.ok(validateOutlook(notCited, input).some((e) => e.includes('"highest"')));
+
+  const inSummary = goodOutput();
+  inSummary.summary = 'Supply is at its highest in years, and most figures are forecasts.';
+  const se = validateOutlook(inSummary, input);
+  assert.ok(se.some((e) => e.startsWith('summary') && e.includes('"highest"')));
+  assert.ok(se.some((e) => e.startsWith('summary') && e.includes('"most"')));
+});
+
+test('edited_by is passed through so the panel can label human edits', async () => {
+  const kv = memoryKV();
+  const rec = { outlook: goodOutput(), generated_at: '2026-12-16T10:00:00Z', model: 'claude-haiku-5-5', model_label: 'Claude Haiku 5.5', data_as_of: '2026-12-06', edited_by: 'Ahmed' };
+  kv.store.set(KEYS.record(await inputHash(buildOutlookInput())), JSON.stringify(rec));
+  const res = await run({ kv, generate: async () => { throw new Error('should not call'); }, now: () => NOW });
+  assert.equal(res.edited_by, 'Ahmed');
+});
+
+test('review mode (auto-generate off, the default): serves the matching record, no call', async () => {
+  const kv = memoryKV();
+  const rec = { outlook: goodOutput(), generated_at: '2026-12-16T10:49:40Z', model: 'claude-haiku-5-5', model_label: 'Claude Haiku 5.5', data_as_of: '2026-12-06' };
+  kv.store.set(KEYS.record(await inputHash(buildOutlookInput())), JSON.stringify(rec));
+  const calls = { n: 0 };
+  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  assert.equal(res.status, 'ok');
+  assert.equal(calls.n, 0);
+});
+
+test('review mode: no matching record serves last good as stale with an awaiting-review message', async () => {
+  const last = { outlook: goodOutput(), generated_at: '2026-12-10T08:00:00Z', model: 'claude-haiku-5-5', model_label: 'Claude Haiku 5.5', data_as_of: '2026-11-29' };
+  const kv = memoryKV({ [KEYS.lastGood]: JSON.stringify(last) });
+  const calls = { n: 0 };
+  const res = await getOutlook({ kv, generate: okGenerate(calls), now: () => NOW });
+  assert.equal(res.status, 'stale');
+  assert.equal(res.generated_at, '2026-12-10T08:00:00Z');
+  assert.match(res.message, /Newer data is available\. The outlook for it is awaiting review\./);
+  assert.equal(res.generating, false);
+  assert.equal(calls.n, 0);
+  assert.equal(kv.puts.length, 0, 'no KV writes in review mode');
+});
+
+test('review mode: nothing stored is unavailable, no call', async () => {
+  const calls = { n: 0 };
+  const res = await getOutlook({ kv: memoryKV(), generate: okGenerate(calls), now: () => NOW, autoGenerate: false });
+  assert.equal(res.status, 'unavailable');
+  assert.equal(calls.n, 0);
+});
+
 test('schema: driver evidence can only cite cause data points', async () => {
   const { outlookSchema } = await import('./outlook.js');
   const input = buildOutlookInput();
@@ -261,7 +325,7 @@ test('schema: driver evidence can only cite cause data points', async () => {
 
 test('no KV binding: unavailable, no call', async () => {
   const calls = { n: 0 };
-  const res = await getOutlook({ kv: undefined, generate: okGenerate(calls), now: () => NOW });
+  const res = await run({ kv: undefined, generate: okGenerate(calls), now: () => NOW });
   assert.equal(res.status, 'unavailable');
   assert.equal(calls.n, 0);
 });

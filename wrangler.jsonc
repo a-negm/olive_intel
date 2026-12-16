@@ -38,7 +38,10 @@
 	],
 	// Outlook cost controls. The cap counts Claude calls per UTC day, checked before each call;
 	// the cooldown blocks new attempts for the same data after a failed one.
+	// OUTLOOK_AUTO_GENERATE "false": visits never call Claude; only reviewed records uploaded to KV
+	// are served (see README, "Publishing a reviewed outlook"). Set it to "true" in .dev.vars locally.
 	"vars": {
+		"OUTLOOK_AUTO_GENERATE": "false",
 		"OUTLOOK_DAILY_CAP": "20",
 		"OUTLOOK_FAILURE_COOLDOWN_SECONDS": "900"
 	}
