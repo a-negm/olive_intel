@@ -13,9 +13,9 @@ import {
 // for prices, so green would be misleading.
 
 const TONE = {
-  priceUp:   { text: 'text-green-400', stroke: '#4ade80' },
-  priceDown: { text: 'text-red-400',   stroke: '#f87171' },
-  neutral:   { text: 'text-zinc-300',  stroke: '#a1a1aa' },
+  priceUp:   { text: 'text-up', stroke: 'rgb(var(--c-up))' },
+  priceDown: { text: 'text-down',   stroke: 'rgb(var(--c-down))' },
+  neutral:   { text: 'text-body',  stroke: 'rgb(var(--c-quiet))' },
 };
 
 const spark = (values) => values.map((v, i) => ({ i, v }));
@@ -146,10 +146,10 @@ function Sparkline({ data, stroke }) {
 
 function KPICard({ card }) {
   return (
-    <Card className="h-full bg-zinc-900 border border-zinc-800 ring-0 gap-0 py-0 rounded-xl overflow-hidden flex flex-col">
+    <Card className="h-full bg-surface border border-line ring-0 gap-0 py-0 rounded-xl overflow-hidden flex flex-col">
       <CardHeader className="px-4 pt-4 pb-0">
         <div className="h-8 flex items-start justify-between gap-2">
-          <span className="text-[11px] font-mono tracking-wide text-zinc-500 uppercase leading-tight line-clamp-2">
+          <span className="text-[11px] font-mono tracking-wide text-faint uppercase leading-tight line-clamp-2">
             {card.label}
           </span>
           {card.delta && (
@@ -162,15 +162,15 @@ function KPICard({ card }) {
 
       <CardContent className="px-4 pt-1 pb-0 flex flex-col">
         <div className="h-7 flex items-baseline gap-1">
-          <span className="text-2xl font-semibold text-zinc-100 leading-none tracking-tight">{card.value}</span>
-          {card.unit && <span className="text-sm text-zinc-500 leading-none">{card.unit}</span>}
+          <span className="text-2xl font-semibold text-ink leading-none tracking-tight">{card.value}</span>
+          {card.unit && <span className="text-sm text-faint leading-none">{card.unit}</span>}
         </div>
         <div className="h-16 flex flex-col gap-0.5 overflow-hidden">
-          <p className="text-[10px] text-zinc-500 leading-tight">{card.period}</p>
+          <p className="text-[10px] text-faint leading-tight">{card.period}</p>
           {card.delta && card.deltaContext && (
-            <p className="text-[10px] text-zinc-600 leading-tight">Change {card.deltaContext}</p>
+            <p className="text-[10px] text-faint leading-tight">Change {card.deltaContext}</p>
           )}
-          {card.note && <p className="text-[10px] text-zinc-500 leading-tight">{card.note}</p>}
+          {card.note && <p className="text-[10px] text-faint leading-tight">{card.note}</p>}
         </div>
       </CardContent>
 
@@ -183,7 +183,7 @@ function KPICard({ card }) {
           href={card.source.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[10px] text-zinc-500 hover:text-zinc-300 underline decoration-zinc-700 underline-offset-2"
+          className="text-[10px] text-faint hover:text-body underline decoration-control underline-offset-2"
         >
           Source: {card.source.name}
         </a>
@@ -202,7 +202,7 @@ export default function KPIStrip() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {cards.map((card) => <KPICard key={card.id} card={card} />)}
       </div>
-      <p className="text-[11px] text-zinc-500 leading-snug">{IMF_PRICE.explanation}</p>
+      <p className="text-[11px] text-faint leading-snug">{IMF_PRICE.explanation}</p>
     </div>
   );
 }

@@ -10,8 +10,8 @@ import {
 } from './groveForm';
 
 const btnCls =
-  'text-xs font-mono text-zinc-300 hover:text-zinc-100 border border-zinc-700 hover:border-zinc-500 rounded px-3 py-1.5 ' +
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 transition-colors';
+  'text-xs font-mono text-body hover:text-ink border border-control hover:border-faint rounded px-3 py-1.5 ' +
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-fill/60 transition-colors';
 
 export default function GroveCalculator() {
   const [state, setState] = useState(EMPTY_FORM);
@@ -43,24 +43,24 @@ export default function GroveCalculator() {
   return (
     <section className="px-3 md:px-6 pb-10" aria-labelledby="grove-title">
       <div className="flex items-center gap-3 mb-2">
-        <span className="block w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
-        <h2 id="grove-title" className="text-amber-500 font-mono text-xs font-semibold tracking-[0.15em] uppercase">
+        <span className="block w-2 h-2 rounded-full bg-brand-fill" aria-hidden="true" />
+        <h2 id="grove-title" className="text-brand font-mono text-xs font-semibold tracking-[0.15em] uppercase">
           Grove Calculator
         </h2>
       </div>
-      <p className="text-sm text-zinc-400 mb-5 max-w-3xl">
+      <p className="text-sm text-quiet mb-5 max-w-3xl">
         Estimate olives, oil and the gross value of the oil at bulk prices from your own grove figures.
       </p>
 
       {/* No overflow-hidden here: it would stop the results column from sticking */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl">
-        <div className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 py-3 border-b border-zinc-800">
+      <div className="bg-surface border border-line rounded-xl">
+        <div className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 py-3 border-b border-line">
           {state.demo ? (
-            <p className="text-xs font-mono px-2 py-1 rounded border border-amber-500/40 text-amber-300">
+            <p className="text-xs font-mono px-2 py-1 rounded border border-brand-fill/40 text-brand">
               Example, not your grove
             </p>
           ) : (
-            <p className="text-xs text-zinc-500">Results update as you type.</p>
+            <p className="text-xs text-faint">Results update as you type.</p>
           )}
           <div className="flex gap-2">
             <button type="button" className={btnCls} onClick={() => setState(loadDemo())}>
@@ -75,13 +75,13 @@ export default function GroveCalculator() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-5">
-          <div className="md:col-span-2 p-4 md:p-6 border-b md:border-b-0 md:border-r border-zinc-800">
+          <div className="md:col-span-2 p-4 md:p-6 border-b md:border-b-0 md:border-r border-line">
             <GroveForm state={state} view={view} actions={actions} />
           </div>
           <div className="md:col-span-3 p-4 md:p-6">
             {/* Sticky on desktop so the estimate stays in view while the form scrolls */}
             <div className="md:sticky md:top-4">
-              <h3 className="text-xs font-mono text-zinc-400 uppercase tracking-wide mb-4">Estimate</h3>
+              <h3 className="text-xs font-mono text-quiet uppercase tracking-wide mb-4">Estimate</h3>
               <GroveResults view={view} />
               <p className="sr-only" aria-live="polite" aria-atomic="true">{announced}</p>
             </div>

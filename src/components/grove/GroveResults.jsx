@@ -4,22 +4,22 @@
 import { GRADE_LABELS, GRADES, RESULT_LABEL } from '@/data/grove';
 import { aboutWeight, aboutEur, isRange, priceText, pctText, kgText, weekText, shortSource } from './groveForm';
 
-const linkCls = 'text-zinc-400 hover:text-zinc-200 underline decoration-zinc-700 underline-offset-2';
+const linkCls = 'text-quiet hover:text-ink underline decoration-control underline-offset-2';
 
 function Step({ n, title, value, children }) {
   return (
-    <li className="flex flex-col gap-1.5 rounded-xl border border-zinc-800 bg-zinc-800/30 p-4 min-w-0">
-      <span className="text-xs font-mono text-zinc-500 uppercase tracking-wide">{n} · {title}</span>
-      <span className="text-xl md:text-2xl font-semibold font-mono text-zinc-100">{value}</span>
-      <div className="text-xs font-mono text-zinc-400 leading-relaxed">{children}</div>
+    <li className="flex flex-col gap-1.5 rounded-xl border border-line bg-raised/30 p-4 min-w-0">
+      <span className="text-xs font-mono text-faint uppercase tracking-wide">{n} · {title}</span>
+      <span className="text-xl md:text-2xl font-semibold font-mono text-ink">{value}</span>
+      <div className="text-xs font-mono text-quiet leading-relaxed">{children}</div>
     </li>
   );
 }
 
 function Tag({ children, tone = 'zinc' }) {
   const tones = {
-    zinc: 'border-zinc-700 text-zinc-300',
-    amber: 'border-amber-500/40 text-amber-300',
+    zinc: 'border-control text-body',
+    amber: 'border-brand-fill/40 text-brand',
   };
   return <span className={`text-xs font-mono px-1.5 py-0.5 rounded border ${tones[tone]}`}>{children}</span>;
 }
@@ -35,15 +35,15 @@ function MillNote({ view }) {
   const changed = mill.low.changed || mill.high.changed;
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-mono text-zinc-500 uppercase tracking-wide">Mill yield used</span>
-      <p className="text-sm text-zinc-300">
+      <span className="text-xs font-mono text-faint uppercase tracking-wide">Mill yield used</span>
+      <p className="text-sm text-body">
         {millText(mill)}{' '}
-        {millRequired && <span className="text-zinc-400">· your figure; no sourced mill yield for {view.location.label}.</span>}
-        {!millRequired && changed && <span className="text-zinc-400">· includes your figure (source value {pctText(millDefault.low)}{millDefault.low !== millDefault.high ? ` to ${pctText(millDefault.high)}` : ''}).</span>}
-        {!millRequired && !changed && <span className="text-zinc-400">· {millDefault.label}.</span>}
+        {millRequired && <span className="text-quiet">· your figure; no sourced mill yield for {view.location.label}.</span>}
+        {!millRequired && changed && <span className="text-quiet">· includes your figure (source value {pctText(millDefault.low)}{millDefault.low !== millDefault.high ? ` to ${pctText(millDefault.high)}` : ''}).</span>}
+        {!millRequired && !changed && <span className="text-quiet">· {millDefault.label}.</span>}
       </p>
       {!millRequired && millDefault.kind === 'labMill' && (
-        <p className="text-xs text-zinc-400">A commercial mill can extract a different share.</p>
+        <p className="text-xs text-quiet">A commercial mill can extract a different share.</p>
       )}
       {!millRequired && (
         <p className="text-xs flex flex-wrap gap-x-3">
@@ -62,18 +62,18 @@ function PricesUsed({ view }) {
   const used = GRADES.filter((g) => view.shares[g] > 0);
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs font-mono text-zinc-500 uppercase tracking-wide">Bulk prices used</span>
+      <span className="text-xs font-mono text-faint uppercase tracking-wide">Bulk prices used</span>
       <ul className="flex flex-col gap-2.5">
         {used.map((g) => {
           const p = view.prices[g];
           return (
             <li key={g} className="flex flex-col gap-1">
-              <span className="text-sm text-zinc-300">
+              <span className="text-sm text-body">
                 {GRADE_LABELS[g]}: <span className="font-mono">{priceText(p.eurPerKg)}</span>
                 {p.changed ? (
-                  <span className="text-zinc-400"> · your price (source value {priceText(p.default)}, {p.market}, week of {weekText(p.weekFrom, p.weekTo)})</span>
+                  <span className="text-quiet"> · your price (source value {priceText(p.default)}, {p.market}, week of {weekText(p.weekFrom, p.weekTo)})</span>
                 ) : (
-                  <span className="text-zinc-400"> · {p.market}, week of {weekText(p.weekFrom, p.weekTo)}</span>
+                  <span className="text-quiet"> · {p.market}, week of {weekText(p.weekFrom, p.weekTo)}</span>
                 )}
               </span>
               <span className="flex flex-wrap gap-1.5">
@@ -110,8 +110,8 @@ export default function GroveResults({ view }) {
   return (
     <div className="flex flex-col gap-5">
       {!r ? (
-        <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-10 text-center">
-          <p className="text-sm text-zinc-400">
+        <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center">
+          <p className="text-sm text-quiet">
             {view.missing.length
               ? `Enter ${listText(view.missing.map((m) => MISSING_TEXT[m]))} to see olives, oil and gross value.`
               : 'Check the highlighted fields to see the estimate.'}
@@ -137,18 +137,18 @@ export default function GroveResults({ view }) {
           </ol>
 
           {(isRange(r.oilKg.low, r.oilKg.high) || isRange(r.grossValueEur.low, r.grossValueEur.high)) && (
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-body">
               The range pairs the lowest inputs together and the highest inputs together, so it is wide on purpose. It is not a prediction.
             </p>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 border-t border-zinc-800 pt-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 border-t border-line pt-5">
             <MillNote view={view} />
             <PricesUsed view={view} />
           </div>
 
           {view.example && (
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-quiet">
               Olives per tree from {view.example.variety}, {view.example.place} ({view.example.trees ? `${view.example.trees} trees` : 'number of trees not stated'}, {view.example.period ?? 'period not stated'}).{' '}
               <a href={view.example.source.url} target="_blank" rel="noopener noreferrer" className={linkCls}>{shortSource(view.example.source)}</a>
             </p>
@@ -156,7 +156,7 @@ export default function GroveResults({ view }) {
         </>
       )}
 
-      <p className="text-sm text-zinc-300 border-t border-zinc-800 pt-4">
+      <p className="text-sm text-body border-t border-line pt-4">
         {RESULT_LABEL}. Yields vary a lot from year to year.
       </p>
     </div>

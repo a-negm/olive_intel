@@ -277,6 +277,7 @@ olive-intel/
 
 **Colour logic:**
 - Amber (`amber-500`) = Claude-powered / AI component — consistent across all AI outputs
+- Light and dark follow the visitor's system setting. Use the named tokens from `src/index.css` (`bg-surface`, `text-faint`, `text-brand`...), never raw palette classes. `src/theme.test.js` checks this and the contrast of both themes.
 - Gray = Static data / chart component
 - Green = Positive / bullish signal
 - Red = Negative / bearish signal

@@ -28,7 +28,7 @@ function StaggeredLabel({ viewBox, value, row }) {
   if (!viewBox) return null;
   const y = viewBox.y + viewBox.height - 10 - row * 14;
   return (
-    <text x={viewBox.x + 5} y={y} fill="#a1a1aa" fontSize={10} fontFamily="monospace">{value}</text>
+    <text x={viewBox.x + 5} y={y} fill="rgb(var(--c-quiet))" fontSize={10} fontFamily="monospace">{value}</text>
   );
 }
 
@@ -48,11 +48,11 @@ function useIsSmallScreen() {
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 shadow-xl">
-      <p className="text-zinc-400 text-[11px] font-mono mb-1">{formatMonth(label)}</p>
-      <p className="text-amber-400 text-sm font-semibold">
+    <div className="bg-surface border border-control rounded-lg px-3 py-2 shadow-xl">
+      <p className="text-quiet text-[11px] font-mono mb-1">{formatMonth(label)}</p>
+      <p className="text-brand text-sm font-semibold">
         ${Math.round(payload[0].value).toLocaleString('en-US')}
-        <span className="text-zinc-500 font-normal">/t</span>
+        <span className="text-faint font-normal">/t</span>
       </p>
     </div>
   );
@@ -61,52 +61,52 @@ function ChartTooltip({ active, payload, label }) {
 export default function PriceChart() {
   const small = useIsSmallScreen();
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex flex-col gap-3">
+    <div className="bg-surface border border-line rounded-xl p-5 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-100">{IMF_PRICE.label}</h2>
-          <p className="text-[11px] text-zinc-500 mt-0.5">
+          <h2 className="text-sm font-semibold text-ink">{IMF_PRICE.label}</h2>
+          <p className="text-[11px] text-faint mt-0.5">
             Extra virgin, ex-tanker U.K. · USD per tonne · {formatMonth(FIRST)} to {formatMonth(LAST)}
           </p>
         </div>
-        <span className="text-[10px] font-mono text-zinc-600 uppercase tracking-wide">Monthly</span>
+        <span className="text-[10px] font-mono text-faint uppercase tracking-wide">Monthly</span>
       </div>
 
       <ResponsiveContainer width="100%" height={280}>
         <LineChart data={DATA} margin={{ top: 16, right: 16, bottom: 0, left: 8 }}>
-          <CartesianGrid vertical={false} stroke="#27272a" strokeDasharray="3 3" />
+          <CartesianGrid vertical={false} stroke="rgb(var(--c-line))" strokeDasharray="3 3" />
           <XAxis
             dataKey="month"
             ticks={DATA.filter((d) => d.month.endsWith('-01')).map((d) => d.month)}
             tickFormatter={(m) => `'${m.slice(2, 4)}`}
-            tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'monospace' }}
-            axisLine={{ stroke: '#3f3f46' }}
+            tick={{ fill: 'rgb(var(--c-faint))', fontSize: 11, fontFamily: 'monospace' }}
+            axisLine={{ stroke: 'rgb(var(--c-control))' }}
             tickLine={false}
           />
           <YAxis
             tickFormatter={(v) => `$${v / 1000}k`}
-            tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'monospace' }}
+            tick={{ fill: 'rgb(var(--c-faint))', fontSize: 11, fontFamily: 'monospace' }}
             axisLine={false} tickLine={false} width={40}
             domain={[0, Y_MAX]} ticks={Array.from({ length: Y_MAX / 2000 + 1 }, (_, i) => i * 2000)}
           />
-          <Tooltip content={<ChartTooltip />} cursor={{ stroke: '#52525b', strokeWidth: 1 }} />
+          <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgb(var(--c-control))', strokeWidth: 1 }} />
           {MARKERS.map((m, i) => (
-            <ReferenceLine key={m.month} x={m.month} stroke="#52525b" strokeDasharray="4 3" strokeWidth={1}>
+            <ReferenceLine key={m.month} x={m.month} stroke="rgb(var(--c-control))" strokeDasharray="4 3" strokeWidth={1}>
               {small ? (
-                <Label value={String(i + 1)} position="top" fill="#a1a1aa" fontSize={10} fontFamily="monospace" offset={4} />
+                <Label value={String(i + 1)} position="top" fill="rgb(var(--c-quiet))" fontSize={10} fontFamily="monospace" offset={4} />
               ) : (
                 <Label content={<StaggeredLabel row={MARKERS.length - 1 - i} />} value={m.label} />
               )}
             </ReferenceLine>
           ))}
-          <Line type="monotone" dataKey="price" stroke="#f59e0b" strokeWidth={2} dot={false}
-            activeDot={{ r: 3, fill: '#f59e0b', stroke: '#18181b', strokeWidth: 2 }} isAnimationActive={false} />
+          <Line type="monotone" dataKey="price" stroke="rgb(var(--c-brand-fill))" strokeWidth={2} dot={false}
+            activeDot={{ r: 3, fill: 'rgb(var(--c-brand-fill))', stroke: 'rgb(var(--c-surface))', strokeWidth: 2 }} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
 
-      <div className="flex flex-col gap-1 text-[10px] text-zinc-500 leading-snug">
+      <div className="flex flex-col gap-1 text-[10px] text-faint leading-snug">
         {small && (
-          <ol className="flex flex-col gap-0.5 font-mono text-zinc-400">
+          <ol className="flex flex-col gap-0.5 font-mono text-quiet">
             {MARKERS.map((m, i) => (
               <li key={m.month}>{i + 1}. {formatMonth(m.month)}: {m.label}</li>
             ))}
@@ -117,10 +117,10 @@ export default function PriceChart() {
           Markers show Spain&apos;s harvest from IOC balances (crop year starts in October).
         </p>
         <p className="flex flex-wrap gap-x-3">
-          <a href={IMF_PRICE.source.url} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300 underline decoration-zinc-700 underline-offset-2">
+          <a href={IMF_PRICE.source.url} target="_blank" rel="noopener noreferrer" className="hover:text-body underline decoration-control underline-offset-2">
             Source: IMF via FRED (POLVOILUSDM), updated {formatDay(IMF_PRICE.source.asOf)}
           </a>
-          <a href={PRODUCTION.source.url} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300 underline decoration-zinc-700 underline-offset-2">
+          <a href={PRODUCTION.source.url} target="_blank" rel="noopener noreferrer" className="hover:text-body underline decoration-control underline-offset-2">
             Markers: International Olive Council
           </a>
         </p>

@@ -7,6 +7,12 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Theme tokens, defined for light and dark in src/index.css
+        ...Object.fromEntries([
+          'page', 'surface', 'field', 'raised', 'line', 'control',
+          'ink', 'body', 'quiet', 'faint', 'brand', 'brand-fill',
+          'up', 'up-fill', 'down', 'down-fill', 'warn', 'warn-fill',
+        ].map((name) => [name, `rgb(var(--c-${name}) / <alpha-value>)`])),
         border:      "hsl(var(--border))",
         input:       "hsl(var(--input))",
         ring:        "hsl(var(--ring))",
@@ -48,21 +54,6 @@ export default {
       },
     },
   },
-  // Safelist dynamic badge colour classes selected at runtime via TAG_STYLES lookup
-  safelist: [
-    // BEARISH PRICE
-    'bg-red-500/15', 'text-red-400', 'border-red-500/30',
-    // BULLISH PRICE
-    'bg-green-500/15', 'text-green-400', 'border-green-500/30',
-    // BEARISH MARGIN
-    'bg-orange-500/15', 'text-orange-400', 'border-orange-500/30',
-    // WATCH
-    'bg-amber-500/15', 'text-amber-400', 'border-amber-500/30',
-    // NEUTRAL
-    'bg-zinc-700/40', 'text-zinc-400', 'border-zinc-600/30',
-    // Loading state badge
-    'bg-zinc-800', 'text-zinc-600', 'border-zinc-700',
-  ],
   plugins: [],
 }
 
