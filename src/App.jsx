@@ -9,16 +9,16 @@ import GroveCalculator from '@/components/grove/GroveCalculator';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+    <div className="min-h-screen bg-page text-ink">
 
       {/* Row 1 — Ticker */}
       <Ticker />
 
       {/* Page header */}
-      <header className="w-full bg-zinc-900 border-b border-zinc-800 px-3 md:px-6 py-4 flex items-start justify-between gap-4">
+      <header className="w-full bg-surface border-b border-line px-3 md:px-6 py-4 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Olive Intel</h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <h1 className="text-xl font-semibold tracking-tight text-ink">Olive Intel</h1>
+          <p className="mt-1 text-sm text-quiet">
             Olive oil prices, production and market signals from primary sources, a reviewed market outlook and a grove calculator.
           </p>
         </div>
@@ -26,7 +26,7 @@ export default function App() {
           href="https://github.com/a-negm/olive_intel"
           target="_blank"
           rel="noopener noreferrer"
-          className="shrink-0 whitespace-nowrap text-zinc-400 text-xs font-mono hover:text-zinc-200 transition-colors"
+          className="shrink-0 whitespace-nowrap text-quiet text-xs font-mono hover:text-ink transition-colors"
         >
           View source ↗
         </a>
@@ -47,7 +47,7 @@ export default function App() {
       </div>
 
       {/* Divider */}
-      <div className="mx-3 md:mx-6 mb-8 border-t border-zinc-800" />
+      <div className="mx-3 md:mx-6 mb-8 border-t border-line" />
 
       {/* Row 5 — Grove Calculator */}
       <GroveCalculator />
